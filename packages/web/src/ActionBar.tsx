@@ -58,7 +58,7 @@ export function ActionBar({
 						max={max}
 						value={amount}
 						onChange={(e) => setAmount(Number(e.target.value))}
-						className="flex-1 accent-brass"
+						className="h-11 flex-1 accent-brass"
 					/>
 					<input
 						type="number"
@@ -67,7 +67,7 @@ export function ActionBar({
 						max={max}
 						value={amount}
 						onChange={(e) => setAmount(Number(e.target.value))}
-						className="w-20 rounded bg-black/40 px-2 py-1 text-right"
+						className="min-h-11 w-20 rounded bg-black/40 px-2 text-right"
 					/>
 				</div>
 			)}

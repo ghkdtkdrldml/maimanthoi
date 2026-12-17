@@ -272,7 +272,7 @@ export function Table({ roomId }: { roomId: string }) {
 			</div>
 
 			{me && hand && room.pausedAt === null && (
-				<div className="sticky bottom-0 flex flex-col gap-3 bg-room/95 py-2 sm:flex-row sm:items-end">
+				<div className="sticky bottom-0 flex flex-col gap-3 bg-room/95 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-end">
 					<div className="flex justify-center gap-1">
 						{(me.hole ?? []).map((c, i) => (
 							<Card key={c} card={c} size="lg" anim="deal" delayMs={i * 120} />

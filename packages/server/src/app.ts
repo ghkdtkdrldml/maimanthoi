@@ -28,10 +28,15 @@ import { Server } from "socket.io";
 import { registerApi } from "./api.ts";
 import type { Db } from "./db.ts";
 import { restore } from "./ledger.ts";
+import { rateLimiter } from "./rate-limit.ts";
 import { type GameSocket, Room, RoomError, type RoomOptions } from "./room.ts";
 import { Sessions } from "./session.ts";
 import { emote, sendChat } from "./social.ts";
 import { Store } from "./store.ts";
+
+const MIN = 60_000;
+/** 접속한 사람이 없는 방을 메모리에서 치우는 시간. 기록은 DB에 남는다 */
+const IDLE_ROOM_MS = 6 * 60 * MIN;
 
 export interface AppOptions {
 	nextHandDelayMs?: number;
@@ -39,12 +44,17 @@ export interface AppOptions {
 	runoutStepMs?: number;
 	ritVoteMs?: number;
 	logger?: boolean;
+	/** 앞단 프록시 홉 수(Railway는 1). X-Forwarded-For로 IP 레이트 리밋 키를 정한다 */
+	trustProxy?: number;
 	/** 없으면 저장하지 않는다(테스트). 방과 세션은 메모리에만 */
 	db?: Db;
 }
 
 export function buildApp(opts: AppOptions = {}) {
-	const app = Fastify({ logger: opts.logger ?? false });
+	const app = Fastify({
+		logger: opts.logger ?? false,
+		trustProxy: (_addr: string, hop: number) => hop < (opts.trustProxy ?? 0),
+	});
 	// 끊김을 20초 안에 알아채되 백그라운드 탭을 끊김으로 오판하지 않을 만큼
 	const io = new Server<ClientToServerEvents, ServerToClientEvents>(
 		app.server,
@@ -61,6 +71,38 @@ export function buildApp(opts: AppOptions = {}) {
 		runoutStepMs: opts.runoutStepMs ?? RUNOUT_STEP_MS,
 		store,
 	};
+	// 접속자 없는 방 정리. 처음 비어 보인 때부터 IDLE_ROOM_MS가 지나면 닫는다
+	const idleSince = new Map<string, number>();
+	const sweep = setInterval(() => {
+		const now = Date.now();
+		for (const [id, r] of rooms) {
+			if ([...r.members.values()].some((m) => m.connected)) {
+				idleSince.delete(id);
+			} else if (now - (idleSince.get(id) ?? now) >= IDLE_ROOM_MS) {
+				r.close();
+				rooms.delete(id);
+				idleSince.delete(id);
+			} else if (!idleSince.has(id)) idleSince.set(id, now);
+		}
+	}, 10 * MIN);
+	sweep.unref();
+
+	// IP별 HTTP 생성 요청 제한. 복구 코드 추측도 막는다
+	const httpLimits: Record<string, (key: string) => boolean> = {
+		"/api/session": rateLimiter(30, 60 * MIN),
+		"/api/rooms": rateLimiter(20, 60 * MIN),
+		"/api/me/recover": rateLimiter(10, 10 * MIN),
+	};
+	app.addHook("onRequest", async (req, reply) => {
+		const allow =
+			req.method === "POST" && httpLimits[req.routeOptions.url ?? ""];
+		if (allow && !allow(req.ip))
+			return reply.code(429).send({ code: "RATE_LIMITED" });
+	});
+	// 소켓당 모든 이벤트 합계. 넘치면 버리고 경고한다(채팅·이모티콘은 social.ts에 따로)
+	// 테스트 봇이 초당 30번 넘게 보내므로 사람이 닿지 않을 만큼 넉넉히. 무한 루프·도배만 막는다
+	const allowEvent = rateLimiter(100, 1000);
+
 	app.addHook("onReady", async () => {
 		for (const saved of (await store?.loadRooms()) ?? []) {
 			const room = new Room(saved.id, saved.hostId, saved.settings, roomOpts);
@@ -70,6 +112,7 @@ export function buildApp(opts: AppOptions = {}) {
 	});
 	// preClose: HTTP 서버가 열린 웹소켓을 기다리며 멈추지 않도록 먼저 끊는다
 	app.addHook("preClose", async () => {
+		clearInterval(sweep);
 		for (const r of rooms.values()) r.close();
 		await io.close();
 		await store?.flush();
@@ -106,7 +149,6 @@ export function buildApp(opts: AppOptions = {}) {
 		if (!session) return reply.code(401).send({ code: "UNAUTHORIZED" });
 		const body = CreateRoomRequestSchema.safeParse(req.body ?? {});
 		if (!body.success) return reply.code(400).send({ code: "BAD_REQUEST" });
-		// shortcut: 유휴 방 정리와 생성 레이트 리밋 없음. M9에서 추가
 		const id = randomBytes(6).toString("base64url");
 		const settings = body.data.settings ?? DEFAULT_SETTINGS;
 		const room = new Room(id, session.playerId, settings, roomOpts);
@@ -129,6 +171,13 @@ export function buildApp(opts: AppOptions = {}) {
 	registerApi(app, rooms, sessions, store);
 
 	io.on("connection", (socket: GameSocket) => {
+		socket.use((_packet, next) => {
+			if (allowEvent(socket.id)) return next();
+			socket.emit("error", {
+				code: "RATE_LIMITED",
+				message: "too many events",
+			});
+		});
 		let room: Room | undefined;
 		let playerId = "";
 		/** 입장한 소켓만, 검증 실패와 규칙 위반은 error 이벤트로 돌려준다 */

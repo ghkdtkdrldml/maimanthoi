@@ -1,0 +1,16 @@
+{
+	"name": "poker-web",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"test": "pnpm -r test",
+		"typecheck": "pnpm -r typecheck",
+		"lint": "biome check .",
+		"build": "pnpm -r build"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.11",
+		"typescript": "^7.0.2",
+		"vitest": "^5.1.2"
+	}
+}

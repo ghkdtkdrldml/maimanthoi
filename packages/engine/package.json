@@ -1,0 +1,10 @@
+{
+	"name": "engine",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"test": "vitest run --reporter=dot --passWithNoTests",
+		"typecheck": "tsc --noEmit"
+	}
+}

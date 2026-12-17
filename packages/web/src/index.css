@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+@theme {
+	--color-room: #1d0f13;
+	--color-felt: #5b1e2b;
+	--color-felt-deep: #3e1420;
+	--color-rail: #4a2f1d;
+	--color-brass: #d2a54b;
+	--color-ink: #f4ece0;
+	--color-muted: #b9a69a;
+	--color-card: #faf8f3;
+	--color-spade: #1b1b1b;
+	--color-heart: #c3242f;
+	--color-diamond: #1e5fb4;
+	--color-club: #2e7d3a;
+	--color-win: #f2c75c;
+
+	--font-face: Georgia, "Times New Roman", "Batang", serif;
+
+	--animate-deal: deal 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+	--animate-flip: flip 0.45s ease-out backwards;
+	--animate-pop: pop 0.25s ease-out;
+	--animate-rise: rise 0.6s ease-out backwards;
+	--animate-glow: glow 1.4s ease-in-out infinite;
+	--animate-banner: banner 0.4s ease-out backwards;
+	--animate-fly: fly 1s ease-in forwards;
+
+	@keyframes deal {
+		from {
+			opacity: 0;
+			transform: translateY(-60px) rotate(-12deg) scale(0.6);
+		}
+	}
+	@keyframes flip {
+		from {
+			transform: perspective(400px) rotateY(90deg);
+			filter: brightness(0.6);
+		}
+	}
+	@keyframes pop {
+		from {
+			transform: scale(0.4);
+			opacity: 0;
+		}
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(12px);
+		}
+	}
+	@keyframes glow {
+		50% {
+			box-shadow:
+				0 0 0 3px var(--color-win),
+				0 0 26px 6px rgb(242 199 92 / 0.55);
+		}
+	}
+	/* 이모티콘: --x0,--y0(출발 좌석)에서 --x1,--y1(도착 좌석)으로 */
+	@keyframes fly {
+		from {
+			left: var(--x0);
+			top: var(--y0);
+			transform: translate(-50%, -50%) scale(0.6);
+		}
+		80% {
+			left: var(--x1);
+			top: var(--y1);
+			transform: translate(-50%, -50%) scale(1.4);
+			opacity: 1;
+		}
+		to {
+			left: var(--x1);
+			top: var(--y1);
+			transform: translate(-50%, -50%) scale(1);
+			opacity: 0;
+		}
+	}
+	@keyframes banner {
+		from {
+			opacity: 0;
+			transform: scale(0.85);
+		}
+	}
+}
+
+html,
+body,
+#root {
+	height: 100%;
+}
+
+body {
+	background: radial-gradient(
+		ellipse at 50% 30%,
+		#2b161c 0%,
+		var(--color-room) 70%
+	);
+	color: var(--color-ink);
+	font-family: system-ui, "Malgun Gothic", sans-serif;
+	font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-brass);
+	outline-offset: 2px;
+}
+
+/* 카드 뒷면: 펠트 위 브라스 격자 */
+.card-back {
+	background-color: var(--color-felt-deep);
+	background-image:
+		repeating-linear-gradient(
+			45deg,
+			rgb(210 165 75 / 0.35) 0 1px,
+			transparent 1px 6px
+		),
+		repeating-linear-gradient(
+			-45deg,
+			rgb(210 165 75 / 0.35) 0 1px,
+			transparent 1px 6px
+		);
+}
+
+/* 카드 앞면: 살짝 종이 질감 */
+.card-face {
+	background: linear-gradient(
+		160deg,
+		#fffdf8 0%,
+		var(--color-card) 55%,
+		#ece6da 100%
+	);
+}
+
+/* 칩: 테두리에 점선 띠가 있는 원 */
+.chip {
+	background:
+		radial-gradient(circle, var(--color-brass) 0 45%, transparent 46%),
+		repeating-conic-gradient(
+			var(--color-ink) 0 30deg,
+			var(--color-brass) 30deg 60deg
+		);
+}

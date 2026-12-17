@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+docs/
+*.log
+.idea/
+.DS_Store
+
+# Claude
+.claude/
+CLAUDE.local.md
+graphify-out/
+packages/server/src/generated/

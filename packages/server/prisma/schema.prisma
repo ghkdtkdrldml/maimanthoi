@@ -1,0 +1,123 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id      String   @id @default(cuid())
+  email   String?  @unique
+  players Player[]
+}
+
+model Player {
+  id           String        @id
+  tokenHash    String        @unique
+  recoveryCode String        @unique
+  nickname     String
+  userId       String?
+  user         User?         @relation(fields: [userId], references: [id])
+  createdAt    DateTime      @default(now())
+  stats        PlayerStats?
+  hands        HandPlayer[]
+  ledger       LedgerEntry[]
+}
+
+model Room {
+  id        String        @id
+  hostId    String
+  settings  Json
+  /// 핸드 종료 시 좌석과 스택. 서버 재시작 복구용
+  snapshot  Json?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  closedAt  DateTime?
+  hands     Hand[]
+  ledger    LedgerEntry[]
+}
+
+enum LedgerType {
+  BUY_IN
+  ADD_ON
+  CASH_OUT
+}
+
+model LedgerEntry {
+  id        String     @id @default(cuid())
+  roomId    String
+  room      Room       @relation(fields: [roomId], references: [id])
+  playerId  String
+  player    Player     @relation(fields: [playerId], references: [id])
+  type      LedgerType
+  amount    Int
+  createdAt DateTime   @default(now())
+
+  @@index([roomId])
+}
+
+model Hand {
+  id         String       @id
+  roomId     String
+  room       Room         @relation(fields: [roomId], references: [id])
+  handNo     Int
+  dealerSeat Int
+  /// 블라인드, 바운티 등 핸드 시작 시점 설정(engine HandConfig)
+  config     Json
+  /// 셔플에 쓴 난수. 이벤트와 함께 리플레이에 쓴다
+  draws      Int[]
+  startedAt  DateTime
+  endedAt    DateTime
+  players    HandPlayer[]
+  events     HandEvent[]
+
+  @@unique([roomId, handNo])
+}
+
+model HandPlayer {
+  handId     String
+  hand       Hand    @relation(fields: [handId], references: [id])
+  playerId   String
+  player     Player  @relation(fields: [playerId], references: [id])
+  seat       Int
+  nickname   String
+  startStack Int
+  endStack   Int
+  /// 예: "7s2d". API는 공개된 경우에만 내려준다
+  holeCards  String
+  vpip       Boolean
+  pfr        Boolean
+  showdown   Boolean
+  won        Boolean
+
+  @@id([handId, playerId])
+  @@index([playerId])
+}
+
+model HandEvent {
+  handId  String
+  hand    Hand   @relation(fields: [handId], references: [id])
+  seq     Int
+  type    String
+  payload Json
+
+  @@id([handId, seq])
+}
+
+model PlayerStats {
+  playerId     String @id
+  player       Player @relation(fields: [playerId], references: [id])
+  hands        Int    @default(0)
+  vpipHands    Int    @default(0)
+  pfrHands     Int    @default(0)
+  showdowns    Int    @default(0)
+  showdownWins Int    @default(0)
+  netChips     Int    @default(0)
+  bountyWon    Int    @default(0)
+  bountyPaid   Int    @default(0)
+}

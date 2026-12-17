@@ -1,0 +1,27 @@
+{
+	"name": "server",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"postinstall": "prisma generate",
+		"dev": "node --watch src/index.ts",
+		"start": "node src/index.ts",
+		"test": "vitest run --reporter=dot --passWithNoTests",
+		"typecheck": "tsc --noEmit",
+		"db:migrate": "prisma migrate deploy"
+	},
+	"dependencies": {
+		"@fastify/static": "^11.0.0",
+		"@prisma/adapter-pg": "7.10.1",
+		"@prisma/client": "7.10.1",
+		"engine": "workspace:*",
+		"fastify": "^5.12.10",
+		"shared": "workspace:*",
+		"socket.io": "^4.8.4"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.12",
+		"prisma": "7.10.1",
+		"socket.io-client": "^4.8.4"
+	}
+}

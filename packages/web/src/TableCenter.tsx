@@ -52,7 +52,7 @@ export function TableCenter(p: Props) {
 			{hand && hand.pot > 0 && (
 				<span
 					key={hand.pot}
-					className="flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-0.5 text-sm font-semibold motion-safe:animate-pop"
+					className="flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-0.5 text-sm font-semibold animate-pop"
 				>
 					<span className="chip h-4 w-4 rounded-full" aria-hidden />팟{" "}
 					{hand.pot.toLocaleString()}
@@ -61,7 +61,7 @@ export function TableCenter(p: Props) {
 			{hand && rit && (
 				<div
 					role="status"
-					className="flex flex-col items-center gap-1.5 rounded-xl border border-brass/60 bg-felt-deep/90 px-4 py-2 shadow-xl motion-safe:animate-banner"
+					className="flex flex-col items-center gap-1.5 rounded-xl border border-brass/60 bg-felt-deep/90 px-4 py-2 shadow-xl animate-banner"
 				>
 					<span className="text-sm font-semibold">
 						런잇트와이스?{" "}
@@ -127,7 +127,7 @@ export function TableCenter(p: Props) {
 			{(winnerIds.length > 0 || bounty) && (
 				<div
 					role="status"
-					className="flex flex-col items-center gap-0.5 rounded-xl border border-win/60 bg-felt-deep/90 px-4 py-2 shadow-xl motion-safe:animate-banner"
+					className="flex flex-col items-center gap-0.5 rounded-xl border border-win/60 bg-felt-deep/90 px-4 py-2 shadow-xl animate-banner"
 				>
 					{winnerIds.map((id) => (
 						<span key={id} className="text-base font-bold text-win">

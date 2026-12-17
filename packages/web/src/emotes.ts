@@ -9,5 +9,5 @@ export const EMOTE_ICON: Record<EmoteId, { icon: string; label: string }> = {
 	fire: { icon: "🔥", label: "불" },
 	clap: { icon: "👏", label: "박수" },
 };
-/** 좌석에서 좌석까지 날아가는 시간(index.css --animate-fly와 맞춘다) */
-export const EMOTE_FLIGHT_MS = 1000;
+/** 좌석에서 좌석까지 날아가서 머물다 사라지는 시간(index.css --animate-fly와 맞춘다) */
+export const EMOTE_FLIGHT_MS = 2500;

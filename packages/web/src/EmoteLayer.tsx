@@ -5,7 +5,7 @@ import type { useStore } from "./store.ts";
 
 type Pos = { left: string; top: string };
 
-/** 날아가는 이모티콘. 움직임을 줄이면 도착 좌석에만 잠깐 보인다 */
+/** 날아가는 이모티콘 */
 export function EmoteLayer({
 	room,
 	emotes,
@@ -36,7 +36,7 @@ export function EmoteLayer({
 						key={e.key}
 						aria-hidden
 						style={style}
-						className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 text-4xl motion-safe:animate-fly"
+						className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 text-4xl animate-fly"
 					>
 						{EMOTE_ICON[e.emoteId].icon}
 					</span>

@@ -21,7 +21,7 @@ export function SettingsDialog({
 		<dialog
 			ref={ref}
 			onClose={onClose}
-			className="m-auto w-[min(92vw,24rem)] rounded-2xl border border-brass/40 bg-felt-deep p-0 text-ink backdrop:bg-black/60 motion-safe:animate-banner"
+			className="m-auto w-[min(92vw,24rem)] rounded-2xl border border-brass/40 bg-felt-deep p-0 text-ink backdrop:bg-black/60 animate-banner"
 		>
 			<form
 				className="flex flex-col gap-4 p-5"

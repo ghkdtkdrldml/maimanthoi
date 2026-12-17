@@ -34,7 +34,7 @@ export function RecordsDialog({
 		<dialog
 			ref={ref}
 			onClose={onClose}
-			className="m-auto w-[min(94vw,34rem)] rounded-2xl border border-brass/40 bg-felt-deep p-0 text-ink backdrop:bg-black/60 motion-safe:animate-banner"
+			className="m-auto w-[min(94vw,34rem)] rounded-2xl border border-brass/40 bg-felt-deep p-0 text-ink backdrop:bg-black/60 animate-banner"
 		>
 			<div className="flex flex-col gap-4 p-5 text-sm">
 				<div role="tablist" className="flex gap-2">

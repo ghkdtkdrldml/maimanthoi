@@ -43,11 +43,7 @@ interface Props {
 export function Card({ card, size = "md", anim, delayMs = 0, dim }: Props) {
 	const s = SIZE[size];
 	const motion =
-		anim === "deal"
-			? "motion-safe:animate-deal"
-			: anim === "flip"
-				? "motion-safe:animate-flip"
-				: "";
+		anim === "deal" ? "animate-deal" : anim === "flip" ? "animate-flip" : "";
 	const style: CSSProperties = { animationDelay: `${delayMs}ms` };
 	const base = `${s.box} ${motion} relative shrink-0 rounded-md shadow-[0_2px_6px_rgb(0_0_0/0.45)] ${dim ? "opacity-50" : ""}`;
 

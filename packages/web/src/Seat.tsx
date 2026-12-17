@@ -55,7 +55,7 @@ export function Seat(p: Props) {
 			{p.equity !== undefined && inHand && (
 				<span
 					key={p.equity}
-					className={`rounded-full px-2 text-xs font-extrabold motion-safe:animate-pop ${p.equity >= 0.5 ? "bg-win text-felt-deep" : "bg-black/60 text-ink"}`}
+					className={`rounded-full px-2 text-xs font-extrabold animate-pop ${p.equity >= 0.5 ? "bg-win text-felt-deep" : "bg-black/60 text-ink"}`}
 				>
 					{Math.round(p.equity * 100)}%
 				</span>
@@ -69,7 +69,7 @@ export function Seat(p: Props) {
 			)}
 			<div className="relative grid h-16 w-16 place-items-center">
 				<svg
-					className={`absolute inset-0 -rotate-90 rounded-full ${winner ? "motion-safe:animate-glow shadow-[0_0_0_3px_var(--color-win)]" : ""}`}
+					className={`absolute inset-0 -rotate-90 rounded-full ${winner ? "animate-glow shadow-[0_0_0_3px_var(--color-win)]" : ""}`}
 					viewBox="0 0 64 64"
 					aria-hidden
 				>
@@ -120,7 +120,7 @@ export function Seat(p: Props) {
 				{winner && (
 					<span
 						key={won}
-						className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-win px-2 py-0.5 text-sm font-extrabold text-felt-deep shadow-lg motion-safe:animate-rise"
+						className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-win px-2 py-0.5 text-sm font-extrabold text-felt-deep shadow-lg animate-rise"
 					>
 						+{won}
 					</span>
@@ -134,7 +134,7 @@ export function Seat(p: Props) {
 			{p.lastAction && !winner && (
 				<span
 					key={p.lastAction}
-					className="text-[11px] font-semibold text-brass motion-safe:animate-pop"
+					className="text-[11px] font-semibold text-brass animate-pop"
 				>
 					{p.lastAction}
 				</span>
@@ -154,7 +154,7 @@ export function Seat(p: Props) {
 			{player && player.bet > 0 && (
 				<span
 					key={player.bet}
-					className="flex items-center gap-1 rounded-full bg-black/40 py-0.5 pl-0.5 pr-2 text-xs font-semibold motion-safe:animate-pop"
+					className="flex items-center gap-1 rounded-full bg-black/40 py-0.5 pl-0.5 pr-2 text-xs font-semibold animate-pop"
 				>
 					<span className="chip h-4 w-4 rounded-full" aria-hidden />
 					{player.bet}

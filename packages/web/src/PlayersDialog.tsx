@@ -20,7 +20,7 @@ export function PlayersDialog({
 		<dialog
 			ref={ref}
 			onClose={onClose}
-			className="m-auto w-[min(92vw,28rem)] rounded-2xl border border-brass/40 bg-felt-deep p-0 text-ink backdrop:bg-black/60 motion-safe:animate-banner"
+			className="m-auto w-[min(92vw,28rem)] rounded-2xl border border-brass/40 bg-felt-deep p-0 text-ink backdrop:bg-black/60 animate-banner"
 		>
 			<div className="flex flex-col gap-4 p-5 text-sm">
 				<h2 className="text-lg font-bold">플레이어 관리</h2>

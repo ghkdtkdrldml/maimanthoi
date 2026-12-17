@@ -23,7 +23,7 @@
 	--animate-rise: rise 0.6s ease-out backwards;
 	--animate-glow: glow 1.4s ease-in-out infinite;
 	--animate-banner: banner 0.4s ease-out backwards;
-	--animate-fly: fly 1s ease-in forwards;
+	--animate-fly: fly 2.5s ease-in forwards;
 
 	@keyframes deal {
 		from {
@@ -63,10 +63,17 @@
 			top: var(--y0);
 			transform: translate(-50%, -50%) scale(0.6);
 		}
-		80% {
+		/* 1초 동안 날아가고 1.5초 머문다 */
+		40% {
 			left: var(--x1);
 			top: var(--y1);
 			transform: translate(-50%, -50%) scale(1.4);
+		}
+		50%,
+		85% {
+			left: var(--x1);
+			top: var(--y1);
+			transform: translate(-50%, -50%) scale(1);
 			opacity: 1;
 		}
 		to {

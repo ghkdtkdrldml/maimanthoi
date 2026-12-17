@@ -30,7 +30,7 @@ const RoomSettingsFields = z.object({
 	buyIn: z.number().int().positive(),
 	turnSeconds: z.number().int().min(5).max(300),
 	/** 핸드가 끝나고 다음 핸드까지 쉬는 시간. 카드 보여주기를 누를 시간이기도 하다 */
-	nextHandSeconds: z.number().int().min(1).max(30).default(3),
+	nextHandSeconds: z.number().int().min(1).max(30).default(6),
 	/** auto: 칩이 0이면 본인이 눌러 바로 리바이, approval: 호스트 승인 */
 	rebuyMode: z.enum(["auto", "approval"]).default("auto"),
 	chatEnabled: z.boolean().default(true),
@@ -53,7 +53,7 @@ export const DEFAULT_SETTINGS: RoomSettings = {
 	bigBlind: 2,
 	buyIn: 200,
 	turnSeconds: 30,
-	nextHandSeconds: 3,
+	nextHandSeconds: 6,
 	rebuyMode: "auto",
 	chatEnabled: true,
 	bountyEnabled: false,

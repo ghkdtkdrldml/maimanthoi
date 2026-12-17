@@ -1,5 +1,6 @@
 import type { Card as CardCode } from "engine";
 import type { CSSProperties } from "react";
+import { BACKS, FRONTS, useCardSkin } from "./cardSkins.ts";
 
 // 4색 덱: 무늬를 색으로도 구분한다
 const SUIT = {
@@ -37,15 +38,40 @@ interface Props {
 	anim?: "deal" | "flip";
 	delayMs?: number;
 	dim?: boolean;
+	/** 미리보기용. 없으면 내가 고른 카드 모양 */
+	skin?: { front: string; back: string };
 }
 
 /** card가 null이면 뒷면 */
-export function Card({ card, size = "md", anim, delayMs = 0, dim }: Props) {
+export function Card({
+	card,
+	size = "md",
+	anim,
+	delayMs = 0,
+	dim,
+	skin: override,
+}: Props) {
 	const s = SIZE[size];
 	const motion =
 		anim === "deal" ? "animate-deal" : anim === "flip" ? "animate-flip" : "";
 	const style: CSSProperties = { animationDelay: `${delayMs}ms` };
+	const chosen = useCardSkin();
+	const skin = override ?? chosen;
 	const base = `${s.box} ${motion} relative shrink-0 rounded-md shadow-[0_2px_6px_rgb(0_0_0/0.45)] ${dim ? "opacity-50" : ""}`;
+
+	// 고른 이미지가 있으면 그것, 없는 카드는 아래 CSS로 그린다
+	const img = card ? FRONTS[skin.front]?.[card] : BACKS[skin.back];
+	if (img)
+		return (
+			<div
+				role="img"
+				aria-label={card ?? "뒷면 카드"}
+				style={style}
+				className={`${base} overflow-hidden`}
+			>
+				<img src={img} alt="" draggable={false} className="h-full w-full" />
+			</div>
+		);
 
 	if (!card)
 		return (

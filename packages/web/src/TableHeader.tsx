@@ -11,6 +11,7 @@ export function TableHeader({
 	openSettings,
 	openPlayers,
 	openRecords,
+	openCardSkin,
 }: {
 	room: RoomState;
 	mySeat: SeatView | undefined;
@@ -18,6 +19,7 @@ export function TableHeader({
 	openSettings: () => void;
 	openPlayers: () => void;
 	openRecords: () => void;
+	openCardSkin: () => void;
 }) {
 	const isHost = room.hostId === room.you;
 	const rebuys = room.seats.filter((s) => s.rebuyRequested).length;
@@ -65,6 +67,9 @@ export function TableHeader({
 				className={`${btn} ${isHost ? "" : "ml-auto"}`}
 			>
 				기록
+			</button>
+			<button type="button" onClick={openCardSkin} className={btn}>
+				꾸미기
 			</button>
 			<button
 				type="button"

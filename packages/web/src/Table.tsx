@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { ActionBar } from "./ActionBar.tsx";
 import { Card } from "./Card.tsx";
+import { CardSkinDialog } from "./CardSkinDialog.tsx";
 import { EmoteLayer } from "./EmoteLayer.tsx";
 import { EMOTE_ICON } from "./emotes.ts";
 import { NicknameForm } from "./NicknameForm.tsx";
@@ -54,6 +55,7 @@ export function Table({ roomId }: { roomId: string }) {
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [playersOpen, setPlayersOpen] = useState(false);
 	const [recordsOpen, setRecordsOpen] = useState(false);
+	const [skinOpen, setSkinOpen] = useState(false);
 	const {
 		room,
 		connected,
@@ -125,7 +127,9 @@ export function Table({ roomId }: { roomId: string }) {
 				openSettings={() => setSettingsOpen(true)}
 				openPlayers={() => setPlayersOpen(true)}
 				openRecords={() => setRecordsOpen(true)}
+				openCardSkin={() => setSkinOpen(true)}
 			/>
+			{skinOpen && <CardSkinDialog onClose={() => setSkinOpen(false)} />}
 			{recordsOpen && (
 				<RecordsDialog room={room} onClose={() => setRecordsOpen(false)} />
 			)}

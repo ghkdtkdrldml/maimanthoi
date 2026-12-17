@@ -54,7 +54,7 @@ export function Home() {
 
 	return (
 		<main className="mx-auto flex max-w-sm flex-col gap-5 p-6">
-			<h1 className="text-3xl font-bold text-brass">오늘 밤 한 판</h1>
+			<h1 className="text-3xl font-bold text-brass">may mắn thôi</h1>
 			<p className="text-muted">방을 만들고 초대 링크를 친구들에게 보내세요.</p>
 			<form
 				className="flex flex-col gap-3"

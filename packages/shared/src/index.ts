@@ -192,6 +192,8 @@ export const HandViewSchema = z.object({
 	/** 런잇트와이스 두 번째 보드(앞부분은 board와 같다). 아니면 null */
 	board2: z.array(card).nullable(),
 	pot: chips,
+	/** 지난 스트리트까지 모인 칩의 메인·사이드팟(혼자 남은 초과분 제외). 비었으면 아직 없음 */
+	pots: z.array(chips),
 	buttonSeat: z.number().int(),
 	players: z.array(HandPlayerViewSchema),
 	toAct: id.nullable(),

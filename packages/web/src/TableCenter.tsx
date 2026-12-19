@@ -58,6 +58,22 @@ export function TableCenter(p: Props) {
 					{hand.pot.toLocaleString()}
 				</span>
 			)}
+			{hand && hand.pots.length > 1 && (
+				<div className="flex flex-wrap justify-center gap-1 text-xs font-semibold">
+					{hand.pots.map((amount, i) => (
+						<span
+							// biome-ignore lint/suspicious/noArrayIndexKey: 팟 순서가 곧 메인·사이드 번호
+							key={i}
+							className="rounded-full bg-black/25 px-2 py-0.5"
+						>
+							{i === 0
+								? "메인"
+								: `사이드${hand.pots.length > 2 ? ` ${i}` : ""}`}{" "}
+							{amount.toLocaleString()}
+						</span>
+					))}
+				</div>
+			)}
 			{hand && rit && (
 				<div
 					role="status"

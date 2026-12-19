@@ -1,6 +1,8 @@
 import type { HandCategory, HandEvent } from "engine";
-import { type RoomState, RUNOUT_STEP_MS } from "shared";
+import { type HandView, type RoomState, RUNOUT_STEP_MS } from "shared";
 import { useStore } from "./store.ts";
+
+type Store = ReturnType<typeof useStore.getState>;
 
 export const CATEGORY: Record<HandCategory, string> = {
 	"high-card": "하이카드",
@@ -23,6 +25,7 @@ export const ACTION: Record<string, string> = {
 	allIn: "올인",
 };
 
+let sweeps = 0;
 let timers: ReturnType<typeof setTimeout>[] = [];
 let finish: (() => void) | null = null;
 
@@ -91,7 +94,11 @@ export function present(room: RoomState, events: HandEvent[]): void {
 		}
 	}
 	const done = () => set({ room, winners, madeHands, bounty });
-	set({ clockOffset: room.serverTime - Date.now(), lastActions: actions });
+	set({
+		clockOffset: room.serverTime - Date.now(),
+		lastActions: actions,
+		sweep: sweepOf(prev.room?.hand, hand) ?? prev.sweep,
+	});
 
 	// 핸드를 끝낸 묶음의 스트리트는 베팅 없이 깔린 런아웃뿐이다(공개는 투표 때문에 앞 묶음일 수 있다)
 	const runout =
@@ -136,4 +143,19 @@ export function present(room: RoomState, events: HandEvent[]): void {
 			done();
 		}, runout.length * RUNOUT_STEP_MS),
 	);
+}
+
+/** 이전 스냅샷보다 팟에 새로 모인 칩(committed - bet 증가분)을 좌석별로 */
+export function sweepOf(
+	before: HandView | null | undefined,
+	after: HandView | null,
+): Store["sweep"] {
+	if (!before || !after || before.handId !== after.handId) return null;
+	const collected = (p: HandView["players"][number]) => p.committed - p.bet;
+	const chips = after.players.flatMap((p) => {
+		const old = before.players.find((o) => o.playerId === p.playerId);
+		const amount = old ? collected(p) - collected(old) : 0;
+		return amount > 0 ? [{ seat: p.seat, amount }] : [];
+	});
+	return chips.length > 0 ? { key: ++sweeps, chips } : null;
 }

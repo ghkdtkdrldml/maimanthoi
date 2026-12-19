@@ -24,6 +24,7 @@
 	--animate-glow: glow 1.4s ease-in-out infinite;
 	--animate-banner: banner 0.4s ease-out backwards;
 	--animate-fly: fly 2.5s ease-in forwards;
+	--animate-sweep: sweep 0.5s ease-in;
 
 	@keyframes deal {
 		from {
@@ -80,6 +81,22 @@
 			left: var(--x1);
 			top: var(--y1);
 			transform: translate(-50%, -50%) scale(1);
+			opacity: 0;
+		}
+	}
+	/* 베팅 칩: --x0,--y0(좌석)에서 가운데 팟으로 */
+	@keyframes sweep {
+		from {
+			left: var(--x0);
+			top: var(--y0);
+			transform: translate(-50%, -50%);
+			opacity: 1;
+		}
+		90% {
+			opacity: 1;
+		}
+		to {
+			transform: translate(-50%, -50%) scale(0.6);
 			opacity: 0;
 		}
 	}

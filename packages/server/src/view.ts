@@ -1,4 +1,10 @@
-import { type Card, evaluate, getLegalActions, rankValue } from "engine";
+import {
+	type Card,
+	evaluate,
+	getLegalActions,
+	rankValue,
+	tablePots,
+} from "engine";
 import type { HandView, RoomState } from "shared";
 import type { LiveHand, Room } from "./room.ts";
 
@@ -55,6 +61,7 @@ function toHandView(room: Room, h: LiveHand, you: string): HandView {
 		board: [...s.board],
 		board2: s.board2 && [...s.board2],
 		pot: s.players.reduce((a, p) => a + p.committed, 0),
+		pots: tablePots(s.players),
 		buttonSeat: s.config.buttonSeat,
 		players: s.players.map((p) => ({
 			playerId: p.id,

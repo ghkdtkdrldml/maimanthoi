@@ -1,7 +1,7 @@
 import type { Card, HandEvent } from "engine";
 import { DEFAULT_SETTINGS, type RoomState, RUNOUT_STEP_MS } from "shared";
 import { afterEach, expect, it, vi } from "vitest";
-import { present } from "./present.ts";
+import { present, sweepOf } from "./present.ts";
 import { useStore } from "./store.ts";
 
 afterEach(() => vi.useRealTimers());
@@ -25,6 +25,7 @@ const room: RoomState = {
 		street: "complete",
 		board,
 		pot: 400,
+		pots: [],
 		buttonSeat: 0,
 		toAct: null,
 		deadline: null,
@@ -190,4 +191,19 @@ it("런잇트와이스는 첫 보드 다음 둘째 보드를 펼치고, 바운�
 	});
 	expect(s().bounty).toEqual({ playerId: "a", total: 10 });
 	expect(s().winners).toEqual({ a: 100 });
+});
+
+it("sweepOf: 이전 스냅샷보다 팟에 새로 모인 칩만, 다른 핸드면 없음", () => {
+	const after = room.hand;
+	if (!after) throw new Error("hand");
+	const before = {
+		...after,
+		players: after.players.map((p) => ({ ...p, bet: p.committed - 20 })),
+	};
+	expect(sweepOf(before, after)?.chips).toEqual([
+		{ seat: 0, amount: 80 },
+		{ seat: 1, amount: 280 },
+	]);
+	expect(sweepOf(after, after)).toBeNull();
+	expect(sweepOf({ ...before, handId: "x" }, after)).toBeNull();
 });

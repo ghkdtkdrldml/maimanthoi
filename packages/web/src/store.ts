@@ -20,6 +20,8 @@ interface Store {
 	bounty: { playerId: string; total: number } | null;
 	/** 날아가는 중인 이모티콘. key로 구분해 약 1초 뒤 지운다 */
 	emotes: (EmoteThrown & { key: number })[];
+	/** 스트리트가 끝나 팟으로 모이는 칩(좌석별). key가 바뀔 때만 연출을 다시 시작한다 */
+	sweep: { key: number; chips: { seat: number; amount: number }[] } | null;
 }
 
 export const useStore = create<Store>(() => ({
@@ -33,6 +35,7 @@ export const useStore = create<Store>(() => ({
 	chat: [],
 	bounty: null,
 	emotes: [],
+	sweep: null,
 }));
 
 const KEY = "poker.session";

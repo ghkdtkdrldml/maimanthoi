@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { ActionBar } from "./ActionBar.tsx";
 import { Card } from "./Card.tsx";
 import { CardSkinDialog } from "./CardSkinDialog.tsx";
-import { EmoteLayer, EmoteMenu } from "./EmoteLayer.tsx";
+import { ChipSweep, EmoteLayer, EmoteMenu } from "./EmoteLayer.tsx";
 import { ERRORS, FATAL } from "./errors.ts";
 import { NicknameForm } from "./NicknameForm.tsx";
 import { PlayersDialog } from "./PlayersDialog.tsx";
@@ -50,9 +50,11 @@ export function Table({ roomId }: { roomId: string }) {
 		chat,
 		bounty,
 		emotes,
+		sweep,
 	} = useStore();
 	const [locked, setLocked] = useState<string | null>(null);
 	const [emoteTarget, setEmoteTarget] = useState<string | null>(null);
+	const closeEmote = useCallback(() => setEmoteTarget(null), []);
 	const hand = room?.hand ?? null;
 	const now = useNow(!!hand?.deadline || !!hand?.rit) + clockOffset;
 
@@ -214,6 +216,7 @@ export function Table({ roomId }: { roomId: string }) {
 											actions.emote(seat.playerId, id);
 											setEmoteTarget(null);
 										}}
+										onClose={closeEmote}
 									/>
 								)}
 								{seat ? (
@@ -260,6 +263,7 @@ export function Table({ roomId }: { roomId: string }) {
 							</div>
 						);
 					})}
+					<ChipSweep sweep={sweep} pos={pos} />
 					<EmoteLayer room={room} emotes={emotes} pos={pos} />
 				</div>
 				<SidePanel room={room} chat={chat} actions={actions} />

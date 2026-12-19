@@ -28,6 +28,15 @@ export function buildPots(players: PlayerState[]): Pot[] {
 	return pots;
 }
 
+/** 화면용 팟 금액: 지난 스트리트까지 모인 칩만 층으로 나눈다. 혼자 남은 층(돌려받을 칩)은 뺀다 */
+export function tablePots(players: PlayerState[]): number[] {
+	return buildPots(
+		players.map((p) => ({ ...p, committed: p.committed - p.bet })),
+	)
+		.filter((p) => p.eligible.length > 1)
+		.map((p) => p.amount);
+}
+
 /** 쇼다운(필요하면), 팟 분배, 7-2 바운티. 상태를 직접 바꾼다(applyAction이 복사한 상태에만 호출). */
 export function settle(s: HandState, events: HandEvent[]): void {
 	s.toAct = null;

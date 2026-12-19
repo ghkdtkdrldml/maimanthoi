@@ -5,6 +5,7 @@ import {
 	RoomSettingsSchema,
 	SessionResponseSchema,
 } from "shared";
+import { PinLogin } from "./PinLogin.tsx";
 import { SettingsFields } from "./SettingsFields.tsx";
 import { loadSession, saveSession } from "./store.ts";
 
@@ -25,6 +26,7 @@ export function Home() {
 	const [nickname, setNickname] = useState(loadSession().nickname ?? "");
 	const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 	const [error, setError] = useState<string | null>(null);
+	const [locked, setLocked] = useState<string | null>(null);
 	const nick = NicknameSchema.safeParse(nickname);
 	const valid = RoomSettingsSchema.safeParse(settings);
 
@@ -46,6 +48,8 @@ export function Home() {
 			);
 			location.href = `/r/${roomId}`;
 		} catch (e) {
+			// 409: 남이 PIN으로 잠근 닉네임. 내 것이면 PIN으로 들어온다
+			if ((e as Error).message === "409") return setLocked(nick.data);
 			setError(
 				`방을 만들지 못했습니다 (${(e as Error).message}). 다시 시도하세요.`,
 			);
@@ -74,6 +78,15 @@ export function Home() {
 				</label>
 				<SettingsFields value={settings} onChange={setSettings} />
 
+				{locked && locked === nick.data && (
+					<PinLogin
+						nickname={locked}
+						onDone={() => {
+							setLocked(null);
+							create();
+						}}
+					/>
+				)}
 				{error && <p className="text-sm text-heart">{error}</p>}
 				<button
 					type="submit"

@@ -5,7 +5,9 @@ import {
 	type HandSummary,
 	type LedgerResponse,
 	type MeResponse,
+	PinLoginRequestSchema,
 	RecoverRequestSchema,
+	SetPinRequestSchema,
 	type SettlementResponse,
 } from "shared";
 import { ledgerRows } from "./ledger.ts";
@@ -139,6 +141,7 @@ export function registerApi(
 		return {
 			playerId: s.playerId,
 			recoveryCode: s.recoveryCode,
+			lockedName: s.lockedName,
 			stats: store ? rest : null,
 		} satisfies MeResponse;
 	});
@@ -148,6 +151,26 @@ export function registerApi(
 		if (!body.success) return reply.code(400).send({ code: "BAD_REQUEST" });
 		const r = await sessions.recover(body.data.code);
 		if (!r) return reply.code(404).send({ code: "INVALID_CODE" });
+		return { token: r.token, playerId: r.session.playerId };
+	});
+
+	/** 지금 닉네임을 PIN으로 잠근다(PIN 바꾸기도 같다) */
+	app.post("/api/me/pin", async (req, reply) => {
+		const s = await auth(req, reply);
+		if (!s) return reply;
+		const body = SetPinRequestSchema.safeParse(req.body);
+		if (!body.success) return reply.code(400).send({ code: "BAD_REQUEST" });
+		if (!(await sessions.setPin(s, body.data.pin)))
+			return reply.code(409).send({ code: "NICKNAME_LOCKED" });
+		return { lockedName: s.lockedName };
+	});
+
+	app.post("/api/me/login", async (req, reply) => {
+		const body = PinLoginRequestSchema.safeParse(req.body);
+		if (!body.success) return reply.code(400).send({ code: "BAD_REQUEST" });
+		const r = await sessions.login(body.data.nickname, body.data.pin);
+		if (r === "PIN_LOCKED") return reply.code(429).send({ code: r });
+		if (r === "WRONG_PIN") return reply.code(401).send({ code: r });
 		return { token: r.token, playerId: r.session.playerId };
 	});
 }

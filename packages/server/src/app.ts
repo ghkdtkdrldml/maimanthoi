@@ -92,6 +92,7 @@ export function buildApp(opts: AppOptions = {}) {
 		"/api/session": rateLimiter(30, 60 * MIN),
 		"/api/rooms": rateLimiter(20, 60 * MIN),
 		"/api/me/recover": rateLimiter(10, 10 * MIN),
+		"/api/me/login": rateLimiter(20, 10 * MIN),
 	};
 	app.addHook("onRequest", async (req, reply) => {
 		const allow =
@@ -135,6 +136,8 @@ export function buildApp(opts: AppOptions = {}) {
 		const body = SessionRequestSchema.safeParse(req.body);
 		if (!body.success) return reply.code(400).send({ code: "BAD_REQUEST" });
 		const existing = await sessions.fromHeader(req.headers.authorization);
+		if (await sessions.lockedByOther(body.data.nickname, existing?.playerId))
+			return reply.code(409).send({ code: "NICKNAME_LOCKED" });
 		if (existing) {
 			await sessions.rename(existing, body.data.nickname);
 			const token = req.headers.authorization?.slice(7) as string;
@@ -209,6 +212,8 @@ export function buildApp(opts: AppOptions = {}) {
 			if (!target) return reply({ ok: false, code: "ROOM_NOT_FOUND" });
 			let token = p.data.token ?? "";
 			let session = await sessions.get(token);
+			if (await sessions.lockedByOther(p.data.nickname, session?.playerId))
+				return reply({ ok: false, code: "NICKNAME_LOCKED" });
 			if (!session)
 				({ token, session } = await sessions.create(p.data.nickname));
 			// 기다리는 동안 같은 소켓으로 두 번 들어오는 것을 막는다. 아래 검사부터 join까지는 기다리지 않는다

@@ -94,6 +94,8 @@ export type Stats = z.infer<typeof StatsSchema>;
 export const MeResponseSchema = z.object({
 	playerId: z.string(),
 	recoveryCode: z.string(),
+	/** PIN으로 잠근 닉네임(소문자). 없으면 null */
+	lockedName: z.string().nullable(),
 	/** DB가 없으면 null */
 	stats: StatsSchema.nullable(),
 });

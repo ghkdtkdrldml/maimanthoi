@@ -4,6 +4,7 @@ import { ActionBar } from "./ActionBar.tsx";
 import { Card } from "./Card.tsx";
 import { CardSkinDialog } from "./CardSkinDialog.tsx";
 import { EmoteLayer, EmoteMenu } from "./EmoteLayer.tsx";
+import { ERRORS, FATAL } from "./errors.ts";
 import { NicknameForm } from "./NicknameForm.tsx";
 import { PlayersDialog } from "./PlayersDialog.tsx";
 import { CATEGORY } from "./present.ts";
@@ -17,25 +18,6 @@ import { TableHeader } from "./TableHeader.tsx";
 import { useRoomSocket } from "./useRoomSocket.ts";
 
 const SEATS = 9;
-
-const ERRORS: Record<string, string> = {
-	ROOM_NOT_FOUND: "방이 없습니다. 주소를 확인하거나 홈에서 새로 만드세요.",
-	ROOM_CLOSED: "호스트가 방을 닫았습니다. 원장·정산은 기록에서 볼 수 있습니다.",
-	NICKNAME_TAKEN: "이 방에 같은 닉네임이 있습니다. 다른 닉네임을 쓰세요.",
-	SEAT_TAKEN: "이미 누가 앉은 자리입니다.",
-	NOT_HOST: "호스트만 할 수 있습니다.",
-	NOT_YOUR_TURN: "내 차례가 아닙니다.",
-	PAUSED: "일시정지 중입니다.",
-	KICKED: "호스트가 방에서 내보냈습니다.",
-	REPLACED: "다른 창에서 이 방에 들어와 여기 연결을 끊었습니다.",
-	REBUY_DENIED: "호스트가 리바이를 거절했습니다.",
-	NOT_BUSTED: "칩이 0이고 진행 중인 핸드가 없을 때만 리바이할 수 있습니다.",
-	RATE_LIMITED: "너무 빠릅니다. 잠시 뒤 다시 보내세요.",
-	CHAT_DISABLED: "호스트가 채팅을 껐습니다.",
-	EMOTES_DISABLED: "호스트가 이모티콘을 껐습니다.",
-};
-/** 서버가 연결을 끊은 경우. 다시 연결하지 않으니 메시지를 계속 보여준다 */
-const FATAL = ["KICKED", "REPLACED", "ROOM_CLOSED"];
 
 /** 200ms마다 다시 그려 타이머 링을 움직인다 */
 function useNow(active: boolean): number {
@@ -69,17 +51,21 @@ export function Table({ roomId }: { roomId: string }) {
 		bounty,
 		emotes,
 	} = useStore();
+	const [locked, setLocked] = useState<string | null>(null);
 	const [emoteTarget, setEmoteTarget] = useState<string | null>(null);
 	const hand = room?.hand ?? null;
 	const now = useNow(!!hand?.deadline || !!hand?.rit) + clockOffset;
 
 	useEffect(() => {
 		// 닉네임이 겹치면 다시 고르게 한다(오류는 폼에 남겨 둔다)
-		if (error === "NICKNAME_TAKEN") return setNickname(null);
+		if (error === "NICKNAME_TAKEN" || error === "NICKNAME_LOCKED") {
+			setLocked(error === "NICKNAME_LOCKED" ? nickname : null);
+			return setNickname(null);
+		}
 		if (!error || FATAL.includes(error)) return;
 		const t = setTimeout(() => useStore.setState({ error: null }), 4000);
 		return () => clearTimeout(t);
-	}, [error]);
+	}, [error, nickname]);
 
 	if (!nickname)
 		return (
@@ -89,6 +75,7 @@ export function Table({ roomId }: { roomId: string }) {
 					setNickname(n);
 				}}
 				notice={error ? ERRORS[error] : undefined}
+				locked={locked ?? undefined}
 			/>
 		);
 	if (!room)

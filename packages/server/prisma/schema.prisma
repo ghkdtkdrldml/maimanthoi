@@ -21,12 +21,27 @@ model Player {
   tokenHash    String        @unique
   recoveryCode String        @unique
   nickname     String
+  /** PIN으로 잠근 닉네임(소문자). 잠그면 다른 사람은 이 닉네임을 못 쓴다 */
+  lockedName   String?       @unique
+  /** scrypt "salt:hash" */
+  pinHash      String?
+  tokens       PlayerToken[]
   userId       String?
   user         User?         @relation(fields: [userId], references: [id])
   createdAt    DateTime      @default(now())
   stats        PlayerStats?
   hands        HandPlayer[]
   ledger       LedgerEntry[]
+}
+
+/** 닉네임+PIN으로 다른 기기에서 들어올 때 발급한 토큰. 기존 기기 토큰(Player.tokenHash)은 그대로 둔다 */
+model PlayerToken {
+  hash      String   @id
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([playerId])
 }
 
 model Room {

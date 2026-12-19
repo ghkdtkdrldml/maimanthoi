@@ -28,6 +28,7 @@ afterAll(async () => {
 	await db.ledgerEntry.deleteMany({ where: { roomId: { in: rooms } } });
 	await db.room.deleteMany({ where: { id: { in: rooms } } });
 	await db.playerStats.deleteMany({ where: { playerId: { in: players } } });
+	await db.playerToken.deleteMany({ where: { playerId: { in: players } } });
 	await db.player.deleteMany({ where: { id: { in: players } } });
 	await db.$disconnect();
 });
@@ -126,6 +127,18 @@ it.skipIf(!db)(
 		expect((await get("/api/me/stats")).status).toBe(401);
 		expect((await get("/api/me/stats", rec.json().token)).status).toBe(200);
 
+		// PIN 잠금은 DB에 남는다(아래 재시작 뒤 확인). 실제 사용자와 겹치지 않는 닉네임으로
+		const nick = `pin-${Date.now() % 1e6}`;
+		const asB = (path: string, payload: object) =>
+			app.inject({
+				method: "POST",
+				url: path,
+				payload,
+				headers: { authorization: `Bearer ${b.token}` },
+			});
+		await asB("/api/session", { nickname: nick });
+		expect((await asB("/api/me/pin", { pin: "4321" })).statusCode).toBe(200);
+
 		// 서버 재시작: 같은 DB로 새로 띄우면 방, 좌석, 스택, 원장이 돌아온다
 		const stacks = a.state?.seats.map((s) => [s.playerId, s.seat, s.stack]);
 		await app.close();
@@ -136,6 +149,28 @@ it.skipIf(!db)(
 			headers: { authorization: `Bearer ${rec.json().token}` },
 		});
 		expect(r2.json().rows).toEqual(ledger.body.rows);
+		const pinLogin = await app2.inject({
+			method: "POST",
+			url: "/api/me/login",
+			payload: { nickname: nick.toUpperCase(), pin: "4321" },
+		});
+		expect(pinLogin.json().playerId).toBe(b.id);
+		// 새 기기 토큰과 예전 기기 토큰 둘 다 된다
+		for (const t of [b.token, pinLogin.json().token])
+			expect(
+				(
+					await app2.inject({
+						url: "/api/me/stats",
+						headers: { authorization: `Bearer ${t}` },
+					})
+				).json().lockedName,
+			).toBe(nick);
+		const taken = await app2.inject({
+			method: "POST",
+			url: "/api/session",
+			payload: { nickname: nick },
+		});
+		expect(taken.statusCode).toBe(409);
 		await app2.listen({ port: 0, host: "127.0.0.1" });
 		const addr = app2.server.address();
 		const port = typeof addr === "object" && addr ? addr.port : 0;

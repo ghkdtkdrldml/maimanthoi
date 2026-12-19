@@ -9,6 +9,7 @@ import {
 } from "shared";
 import { getJson } from "./api.ts";
 import { HandHistory } from "./HandReplay.tsx";
+import { PinLock } from "./PinLogin.tsx";
 import { loadSession, saveSession } from "./store.ts";
 
 const btn = "min-h-11 rounded-lg border border-ink/30 px-3";
@@ -235,6 +236,12 @@ function Me() {
 						마세요.
 					</span>
 				</p>
+			)}
+			{me && (
+				<PinLock
+					me={me}
+					onLocked={(lockedName) => setMe({ ...me, lockedName })}
+				/>
 			)}
 			<label className="flex flex-col gap-1">
 				다른 기기의 복구 코드로 이어받기

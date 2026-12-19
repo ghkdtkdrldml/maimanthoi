@@ -24,6 +24,17 @@ export const SessionResponseSchema = z.object({
 });
 export type SessionResponse = z.infer<typeof SessionResponseSchema>;
 
+/** 닉네임 잠금 PIN. 숫자 4~6자리 */
+export const PinSchema = z.string().regex(/^\d{4,6}$/);
+export const SetPinRequestSchema = z.object({ pin: PinSchema });
+export type SetPinRequest = z.infer<typeof SetPinRequestSchema>;
+/** 응답은 SessionResponse. 다른 기기 토큰은 그대로 둔다 */
+export const PinLoginRequestSchema = z.object({
+	nickname: NicknameSchema,
+	pin: PinSchema,
+});
+export type PinLoginRequest = z.infer<typeof PinLoginRequestSchema>;
+
 const RoomSettingsFields = z.object({
 	smallBlind: z.number().int().positive(),
 	bigBlind: z.number().int().positive(),

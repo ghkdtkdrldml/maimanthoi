@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { NicknameSchema } from "shared";
+import { PinLogin } from "./PinLogin.tsx";
 
 export function NicknameForm({
 	onSubmit,
 	notice,
+	locked,
 }: {
 	onSubmit: (n: string) => void;
 	notice?: string;
+	/** PIN으로 잠긴 닉네임. 주인이면 PIN으로 들어온다 */
+	locked?: string;
 }) {
 	const [value, setValue] = useState("");
 	const parsed = NicknameSchema.safeParse(value);
@@ -40,6 +44,7 @@ export function NicknameForm({
 			>
 				입장
 			</button>
+			{locked && <PinLogin nickname={locked} onDone={() => onSubmit(locked)} />}
 		</form>
 	);
 }

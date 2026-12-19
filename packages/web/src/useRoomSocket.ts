@@ -83,6 +83,7 @@ export function useRoomSocket(roomId: string, nickname: string | null) {
 		pause: (mode: "now" | "afterHand") =>
 			ref.current?.emit("host:pause", { mode }),
 		resume: () => ref.current?.emit("host:resume"),
+		closeRoom: () => ref.current?.emit("host:closeRoom"),
 		ritVote: (handId: string, agree: boolean) =>
 			ref.current?.emit("player:ritVote", { handId, agree }),
 		emote: (targetPlayerId: string, emoteId: EmoteId) =>

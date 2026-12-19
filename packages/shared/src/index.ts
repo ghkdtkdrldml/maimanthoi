@@ -278,6 +278,8 @@ export interface ClientToServerEvents {
 	"host:kick": (p: TargetPayload) => void;
 	"host:pause": (p: PausePayload) => void;
 	"host:resume": () => void;
+	/** 진행 중 핸드는 버리고 모두 내보낸다. 기록은 남고 다시 들어올 수 없다 */
+	"host:closeRoom": () => void;
 	/** 런잇트와이스 동의. 한 명이라도 반대하면 한 번만 돌린다 */
 	"player:ritVote": (p: RitVotePayload) => void;
 	"emote:throw": (p: EmoteThrowPayload) => void;

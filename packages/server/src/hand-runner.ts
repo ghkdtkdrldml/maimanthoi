@@ -24,8 +24,7 @@ export class HandRunner {
 	pausedAt: number | null = null;
 	pauseAfterHand = false;
 	#room: Room;
-	#lastButton: number | null = null;
-	#blinds = new BlindBook();
+	blinds = new BlindBook();
 	#turnTimer?: NodeJS.Timeout;
 	#nextTimer?: NodeJS.Timeout;
 	/** 즉시 정지할 때 남은 차례 시간 */
@@ -153,12 +152,12 @@ export class HandRunner {
 			(m) => m.stack > 0 && !m.leaving && !m.sittingOut,
 		);
 		if (dealt.length < 2) return false;
-		this.#blinds.update(seated, dealt);
+		this.blinds.update(seated, dealt);
 		const rec = recordRng(room.opts.rng);
-		const last = this.#lastButton ?? -1;
+		const last = this.blinds.button ?? -1;
 		const button = (dealt.find((m) => (m.seat as number) > last) ??
 			dealt[0]) as Member;
-		this.#lastButton = button.seat;
+		this.blinds.button = button.seat;
 		const { state, events } = createHand(
 			handConfig(room.settings, button.seat as number),
 			dealt.map((m) => ({
@@ -170,7 +169,7 @@ export class HandRunner {
 			rec.rng,
 		);
 		for (const m of dealt) m.owesBB = false;
-		this.#blinds.record(state, events);
+		this.blinds.record(state, events);
 		this.handsPlayed++;
 		this.hand = {
 			id: randomUUID(),

@@ -159,7 +159,8 @@ export function buildApp(opts: AppOptions = {}) {
 
 	app.get<{ Params: { id: string } }>("/api/rooms/:id", async (req, reply) => {
 		const room = rooms.get(req.params.id);
-		if (!room) return reply.code(404).send({ code: "ROOM_NOT_FOUND" });
+		if (!room || room.closed)
+			return reply.code(404).send({ code: "ROOM_NOT_FOUND" });
 		return {
 			id: room.id,
 			players: [...room.members.values()].filter((m) => m.seat !== null).length,
@@ -210,15 +211,21 @@ export function buildApp(opts: AppOptions = {}) {
 			let session = await sessions.get(token);
 			if (!session)
 				({ token, session } = await sessions.create(p.data.nickname));
-			await sessions.rename(session, p.data.nickname);
-			// 기다리는 동안 같은 소켓으로 두 번 들어오는 것을 막는다
+			// 기다리는 동안 같은 소켓으로 두 번 들어오는 것을 막는다. 아래 검사부터 join까지는 기다리지 않는다
 			if (room) return reply({ ok: false, code: "ALREADY_JOINED" });
+			if (target.closed) return reply({ ok: false, code: "ROOM_CLOSED" });
 			if (target.banned.has(session.playerId))
 				return reply({ ok: false, code: "KICKED" });
+			// 다른 사람이 같은 닉네임(대소문자 무시)을 쓰면 거부
+			const nick = p.data.nickname.toLowerCase();
+			for (const m of target.members.values())
+				if (m.id !== session.playerId && m.nickname.toLowerCase() === nick)
+					return reply({ ok: false, code: "NICKNAME_TAKEN" });
 			room = target;
 			playerId = session.playerId;
 			reply({ ok: true, playerId, token });
-			target.join(playerId, session.nickname, socket);
+			target.join(playerId, p.data.nickname, socket);
+			await sessions.rename(session, p.data.nickname);
 		});
 		socket.on("seat:sit", (p) =>
 			handle((r) => r.sit(playerId, parse(SitSchema, p).seatIndex)),
@@ -268,6 +275,7 @@ export function buildApp(opts: AppOptions = {}) {
 			handle((r) => r.pause(playerId, parse(PauseSchema, p).mode)),
 		);
 		socket.on("host:resume", () => handle((r) => r.resume(playerId)));
+		socket.on("host:closeRoom", () => handle((r) => r.closeByHost(playerId)));
 		socket.on("player:ritVote", (p) =>
 			handle((r) => {
 				const { handId, agree } = parse(RitVoteSchema, p);

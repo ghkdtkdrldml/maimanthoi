@@ -39,6 +39,8 @@ export class Room {
 	hostId: string;
 	settings: RoomSettings;
 	started = false;
+	/** 호스트가 닫았다. 기록 조회만 되고 입장은 안 된다. 유휴 방 정리 때 메모리에서 지운다 */
+	closed = false;
 	seq = 0;
 	members = new Map<string, Member>();
 	banned = new Set<string>();
@@ -241,6 +243,20 @@ export class Room {
 
 	close(): void {
 		this.runner.close();
+	}
+
+	/** 진행 중 핸드는 버린다(칩은 핸드 시작 전으로, 재시작과 같다) */
+	closeByHost(hostId: string): void {
+		this.#assertHost(hostId);
+		this.closed = true;
+		this.close();
+		this.runner.hand = null;
+		this.opts.store?.closeRoom(this);
+		for (const m of this.members.values()) {
+			m.socket?.emit("error", { code: "ROOM_CLOSED", message: "ROOM_CLOSED" });
+			m.socket?.disconnect(true);
+			Object.assign(m, { socket: undefined, connected: false });
+		}
 	}
 
 	broadcast(events: HandEvent[]): void {

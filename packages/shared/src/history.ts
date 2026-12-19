@@ -123,8 +123,17 @@ export const RoomSnapshotSchema = z.object({
 			addOn: chips,
 			boughtIn: z.boolean(),
 			sittingOut: z.boolean(),
+			// 아래 셋은 M10에 추가. 예전 스냅샷은 기본값
+			owesBB: z.boolean().default(false),
+			away: z
+				.object({ seat: z.number().int(), hand: z.number().int() })
+				.nullable()
+				.default(null),
 		}),
 	),
 	banned: z.array(z.string()),
+	button: z.number().int().nullable().default(null),
+	/** 핸드별 BB 좌석(BlindBook) */
+	bbSeats: z.array(z.number().int()).default([]),
 });
 export type RoomSnapshot = z.infer<typeof RoomSnapshotSchema>;

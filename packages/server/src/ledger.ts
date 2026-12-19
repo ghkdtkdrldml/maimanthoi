@@ -50,9 +50,15 @@ export function ledgerRows(room: Room): LedgerRow[] {
 }
 
 export function toSnapshot(room: Room): RoomSnapshot {
+	const { live, blinds } = room.runner;
+	// 진행 중 핸드는 복원 때 버리므로 그 핸드 시작 전 값을 저장한다
+	const handsPlayed = room.runner.handsPlayed - (live ? 1 : 0);
+	const saved = blinds.saved(live, handsPlayed);
 	return {
 		started: room.started,
-		handsPlayed: room.runner.handsPlayed,
+		handsPlayed,
+		button: saved.button,
+		bbSeats: saved.bbSeats,
 		members: [...room.members.values()].map((m) => ({
 			id: m.id,
 			nickname: m.nickname,
@@ -62,6 +68,7 @@ export function toSnapshot(room: Room): RoomSnapshot {
 			addOn: m.addOn,
 			boughtIn: m.boughtIn,
 			sittingOut: m.sittingOut,
+			...saved.debt(m),
 		})),
 		banned: [...room.banned],
 	};
@@ -82,6 +89,7 @@ export function restore(room: Room, saved: SavedRoom): void {
 			connected: false,
 			offlineSince: Date.now(),
 		});
-	// shortcut: 버튼 위치와 블라인드 빚(BlindBook)은 되살리지 않는다. 재시작 직후 한 핸드만 어긋난다
+	room.runner.blinds.button = s.button;
+	room.runner.blinds.bbSeats = s.bbSeats;
 	room.runner.schedule();
 }

@@ -164,6 +164,16 @@ export class Store {
 		});
 	}
 
+	closeRoom(room: Room): void {
+		const snapshot = toSnapshot(room);
+		this.#run(room.id, () =>
+			this.db.room.update({
+				where: { id: room.id },
+				data: { snapshot, closedAt: new Date() },
+			}),
+		);
+	}
+
 	/** 테스트와 종료 시 남은 쓰기를 기다린다 */
 	async flush(): Promise<void> {
 		await Promise.all(this.#queues.values());

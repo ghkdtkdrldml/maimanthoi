@@ -7,10 +7,12 @@ export function SettingsDialog({
 	current,
 	onSave,
 	onClose,
+	onCloseRoom,
 }: {
 	current: RoomSettings;
 	onSave: (s: RoomSettings) => void;
 	onClose: () => void;
+	onCloseRoom: () => void;
 }) {
 	const [value, setValue] = useState(current);
 	const ref = useRef<HTMLDialogElement>(null);
@@ -53,6 +55,20 @@ export function SettingsDialog({
 						저장
 					</button>
 				</div>
+				<button
+					type="button"
+					onClick={() => {
+						if (
+							confirm(
+								"방을 닫을까요? 진행 중인 핸드는 취소되고 모두 나가며 다시 들어올 수 없습니다. 원장·정산 기록은 남습니다.",
+							)
+						)
+							onCloseRoom();
+					}}
+					className="min-h-11 rounded-lg border border-heart/60 text-heart"
+				>
+					방 닫기
+				</button>
 			</form>
 		</dialog>
 	);

@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { NicknameSchema } from "shared";
 
-export function NicknameForm({ onSubmit }: { onSubmit: (n: string) => void }) {
+export function NicknameForm({
+	onSubmit,
+	notice,
+}: {
+	onSubmit: (n: string) => void;
+	notice?: string;
+}) {
 	const [value, setValue] = useState("");
 	const parsed = NicknameSchema.safeParse(value);
 	return (
@@ -15,6 +21,11 @@ export function NicknameForm({ onSubmit }: { onSubmit: (n: string) => void }) {
 			<label htmlFor="nick" className="text-lg font-semibold">
 				테이블에서 쓸 닉네임
 			</label>
+			{notice && (
+				<p role="alert" className="text-sm text-heart">
+					{notice}
+				</p>
+			)}
 			<input
 				id="nick"
 				value={value}

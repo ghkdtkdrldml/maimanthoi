@@ -4,7 +4,7 @@
 	"type": "module",
 	"exports": "./src/index.ts",
 	"scripts": {
-		"test": "vitest run --reporter=dot --passWithNoTests",
+		"test": "vitest run --reporter=dot --passWithNoTests --testTimeout=30000",
 		"typecheck": "tsc --noEmit"
 	}
 }

@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 import { ActionBar } from "./ActionBar.tsx";
 import { Card } from "./Card.tsx";
 import { CardSkinDialog } from "./CardSkinDialog.tsx";
-import { EmoteLayer } from "./EmoteLayer.tsx";
-import { EMOTE_ICON } from "./emotes.ts";
+import { EmoteLayer, EmoteMenu } from "./EmoteLayer.tsx";
 import { NicknameForm } from "./NicknameForm.tsx";
 import { PlayersDialog } from "./PlayersDialog.tsx";
 import { CATEGORY } from "./present.ts";
@@ -21,6 +20,8 @@ const SEATS = 9;
 
 const ERRORS: Record<string, string> = {
 	ROOM_NOT_FOUND: "방이 없습니다. 주소를 확인하거나 홈에서 새로 만드세요.",
+	ROOM_CLOSED: "호스트가 방을 닫았습니다. 원장·정산은 기록에서 볼 수 있습니다.",
+	NICKNAME_TAKEN: "이 방에 같은 닉네임이 있습니다. 다른 닉네임을 쓰세요.",
 	SEAT_TAKEN: "이미 누가 앉은 자리입니다.",
 	NOT_HOST: "호스트만 할 수 있습니다.",
 	NOT_YOUR_TURN: "내 차례가 아닙니다.",
@@ -34,7 +35,7 @@ const ERRORS: Record<string, string> = {
 	EMOTES_DISABLED: "호스트가 이모티콘을 껐습니다.",
 };
 /** 서버가 연결을 끊은 경우. 다시 연결하지 않으니 메시지를 계속 보여준다 */
-const FATAL = ["KICKED", "REPLACED"];
+const FATAL = ["KICKED", "REPLACED", "ROOM_CLOSED"];
 
 /** 200ms마다 다시 그려 타이머 링을 움직인다 */
 function useNow(active: boolean): number {
@@ -73,12 +74,23 @@ export function Table({ roomId }: { roomId: string }) {
 	const now = useNow(!!hand?.deadline || !!hand?.rit) + clockOffset;
 
 	useEffect(() => {
+		// 닉네임이 겹치면 다시 고르게 한다(오류는 폼에 남겨 둔다)
+		if (error === "NICKNAME_TAKEN") return setNickname(null);
 		if (!error || FATAL.includes(error)) return;
 		const t = setTimeout(() => useStore.setState({ error: null }), 4000);
 		return () => clearTimeout(t);
 	}, [error]);
 
-	if (!nickname) return <NicknameForm onSubmit={setNickname} />;
+	if (!nickname)
+		return (
+			<NicknameForm
+				onSubmit={(n) => {
+					useStore.setState({ error: null });
+					setNickname(n);
+				}}
+				notice={error ? ERRORS[error] : undefined}
+			/>
+		);
 	if (!room)
 		return (
 			<p className="p-6 text-muted">
@@ -108,8 +120,10 @@ export function Table({ roomId }: { roomId: string }) {
 		room.started && between && funded < 2 && room.pausedAt === null;
 	// 남이 진행 중인 핸드에 내가 없으면 바로 리바이할 수 있다
 	const canRebuy = !!mySeat && mySeat.stack === 0 && (between || !me);
+	const angle = (seat: number) =>
+		Math.PI / 2 + ((seat - base) * 2 * Math.PI) / SEATS;
 	const pos = (seat: number) => {
-		const a = Math.PI / 2 + ((seat - base) * 2 * Math.PI) / SEATS;
+		const a = angle(seat);
 		// 초타원(n=4): 원 대신 둥근 직사각형 둘레를 따라 놓는다
 		const sq = (v: number) => Math.sign(v) * Math.sqrt(Math.abs(v));
 		return {
@@ -145,6 +159,7 @@ export function Table({ roomId }: { roomId: string }) {
 					current={room.settings}
 					onSave={actions.updateSettings}
 					onClose={() => setSettingsOpen(false)}
+					onCloseRoom={actions.closeRoom}
 				/>
 			)}
 
@@ -206,25 +221,13 @@ export function Table({ roomId }: { roomId: string }) {
 								style={pos(i)}
 							>
 								{seat && emoteTarget === seat.playerId && (
-									<div className="absolute bottom-full left-1/2 z-20 mb-1 flex -translate-x-1/2 gap-1 rounded-xl bg-felt-deep p-1 shadow-xl">
-										{Object.entries(EMOTE_ICON).map(([id, e]) => (
-											<button
-												key={id}
-												type="button"
-												aria-label={e.label}
-												onClick={() => {
-													actions.emote(
-														seat.playerId,
-														id as keyof typeof EMOTE_ICON,
-													);
-													setEmoteTarget(null);
-												}}
-												className="grid h-11 w-11 place-items-center rounded-lg text-2xl hover:bg-black/30"
-											>
-												{e.icon}
-											</button>
-										))}
-									</div>
+									<EmoteMenu
+										side={Math.cos(angle(i))}
+										onPick={(id) => {
+											actions.emote(seat.playerId, id);
+											setEmoteTarget(null);
+										}}
+									/>
 								)}
 								{seat ? (
 									<Seat

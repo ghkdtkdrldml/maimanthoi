@@ -115,6 +115,17 @@ export function TableCenter(p: Props) {
 						: "호스트가 게임을 시작하길 기다리는 중"}
 				</span>
 			)}
+			{room.started &&
+				!room.settings.autoStartHands &&
+				p.between &&
+				!p.stalled &&
+				room.pausedAt === null && (
+					<span className="text-sm text-muted">
+						{room.hostId === room.you
+							? "위의 다음 핸드를 누르면 시작합니다"
+							: "호스트가 다음 핸드를 시작하길 기다리는 중"}
+					</span>
+				)}
 			{p.stalled && (
 				<span className="max-w-60 text-center text-sm text-muted">
 					칩이 있는 플레이어가 2명 이상이어야 다음 핸드를 시작합니다

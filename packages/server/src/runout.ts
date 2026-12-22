@@ -42,9 +42,15 @@ export function stage(
  * 끝난 핸드의 마지막 이벤트 묶음에서 올인 런아웃을 찾는다.
  * 핸드를 끝낸 묶음에 스트리트가 있으면 베팅 없이 깔린 것(공개 뒤 런아웃)뿐이다.
  */
-export function runout(events: HandEvent[], s: HandState, rng: Rng): Runout {
+export function runout(
+	events: HandEvent[],
+	s: HandState,
+	rng: Rng,
+	withEquity = true,
+): Runout {
 	const streets = events.flatMap((e) => (e.type === "street" ? [e] : []));
-	if (streets.length === 0) return { steps: 0, equity: null };
+	if (streets.length === 0 || !withEquity)
+		return { steps: streets.length, equity: null };
 	const first = streets.filter((e) => !e.run);
 	const shared = s.board.length - first.reduce((n, e) => n + e.cards.length, 0);
 	const result: Stage[] = [];

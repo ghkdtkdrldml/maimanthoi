@@ -10,7 +10,7 @@ import {
 } from "engine";
 import { RIT_VOTE_MS } from "shared";
 import { BlindBook, handConfig } from "./blinds.ts";
-import { cashOut } from "./ledger.ts";
+import { finishHand } from "./ledger.ts";
 import { type LiveHand, MAX_TIMEOUTS } from "./live-hand.ts";
 import type { Member } from "./member.ts";
 import type { Room } from "./room.ts";
@@ -182,20 +182,24 @@ export class HandRunner {
 			startedAt: Date.now(),
 			draws: rec.draws,
 			log: [],
+			showEquity: room.settings.showEquity,
 		};
 		this.#afterEvents(events);
 		return true;
 	}
 
 	schedule(extraMs = 0): void {
-		if (this.#nextTimer || !this.#room.started || this.pausedAt !== null)
+		// 핸드 중에 걸면 핸드 끝의 런아웃 지연을 건너뛰게 되므로 핸드가 끝날 때 다시 부른다
+		const { started } = this.#room;
+		if (this.#nextTimer || this.live || !started || this.pausedAt !== null)
 			return;
 		const ms =
 			this.#room.opts.nextHandDelayMs ??
 			this.#room.settings.nextHandSeconds * 1000;
 		this.#nextTimer = setTimeout(() => {
 			this.#nextTimer = undefined;
-			this.startHand();
+			// 끄면 호스트가 host:startGame으로 다음 핸드를 연다
+			if (this.#room.settings.autoStartHands) this.startHand();
 		}, ms + extraMs);
 	}
 
@@ -230,19 +234,10 @@ export class HandRunner {
 		if (h.state.street === "complete") {
 			clearTimeout(this.#turnTimer);
 			h.deadline = null;
-			for (const p of h.state.players) {
-				const m = room.members.get(p.id);
-				if (m) m.stack = p.stack;
-			}
-			for (const m of room.members.values())
-				if (m.leaving) {
-					m.away ??= { seat: m.seat as number, hand: this.handsPlayed };
-					Object.assign(m, { leaving: false, seat: null });
-					if (room.banned.has(m.id)) cashOut(room, m);
-				}
+			finishHand(room, h.state, h.log);
 			room.opts.store?.saveHand(room, h);
 			// 클라이언트가 런아웃을 3-1-1로 천천히 보여주는 만큼 다음 핸드를 늦춘다
-			const r = runout(events, h.state, room.opts.rng);
+			const r = runout(events, h.state, room.opts.rng, h.showEquity);
 			h.equity = r.equity;
 			if (this.pauseAfterHand) this.pause("now");
 			else this.schedule(r.steps * room.opts.runoutStepMs);
@@ -250,7 +245,8 @@ export class HandRunner {
 			if (h.state.runoutPending && !h.votes) {
 				h.votes = new Set();
 				// 투표하는 동안 지금 보드의 승률을 보여준다
-				h.equity = [stage(h.state, 1, h.state.board, room.opts.rng)];
+				if (h.showEquity)
+					h.equity = [stage(h.state, 1, h.state.board, room.opts.rng)];
 			}
 			this.#startTurnTimer();
 		}

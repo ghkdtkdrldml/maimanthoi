@@ -1,3 +1,4 @@
+import type { HandEvent, HandState } from "engine";
 import type { LedgerEntry, LedgerRow, RoomSnapshot } from "shared";
 import { type Member, newMember } from "./member.ts";
 import type { Room } from "./room.ts";
@@ -24,6 +25,30 @@ export function cashOut(room: Room, m: Member): void {
 	}
 }
 
+/** 끝난 핸드의 스택과 바운티를 멤버에 옮기고, 떠나는 사람은 좌석을 비운다(강퇴면 캐시아웃) */
+export function finishHand(room: Room, s: HandState, log: HandEvent[]): void {
+	for (const p of s.players) {
+		const m = room.members.get(p.id);
+		if (m) m.stack = p.stack;
+	}
+	const addBounty = (id: string, n: number) => {
+		const m = room.members.get(id);
+		if (m) m.bounty += n;
+	};
+	for (const e of log)
+		if (e.type === "bounty")
+			for (const p of e.paid) {
+				addBounty(p.playerId, -p.amount);
+				addBounty(e.playerId, p.amount);
+			}
+	for (const m of room.members.values())
+		if (m.leaving) {
+			m.away ??= { seat: m.seat as number, hand: room.runner.handsPlayed };
+			Object.assign(m, { leaving: false, seat: null });
+			if (room.banned.has(m.id)) cashOut(room, m);
+		}
+}
+
 /** 핸드 중이면 그 사람 stack은 핸드 시작 전 값이라 마지막 핸드 종료 시점 기준이 된다 */
 export function ledgerRows(room: Room): LedgerRow[] {
 	const rows = new Map<string, LedgerRow>();
@@ -39,6 +64,7 @@ export function ledgerRows(room: Room): LedgerRow[] {
 				cashOut: 0,
 				chips,
 				net: chips,
+				bounty: m?.bounty ?? 0,
 			};
 			rows.set(e.playerId, row);
 		}
@@ -68,6 +94,7 @@ export function toSnapshot(room: Room): RoomSnapshot {
 			addOn: m.addOn,
 			boughtIn: m.boughtIn,
 			sittingOut: m.sittingOut,
+			bounty: m.bounty,
 			...saved.debt(m),
 		})),
 		banned: [...room.banned],

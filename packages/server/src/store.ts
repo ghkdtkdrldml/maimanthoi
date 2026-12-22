@@ -47,6 +47,17 @@ export class Store {
 		});
 	}
 
+	/** 호스트 위임과 설정 변경. 재시작 복원과 기록 API 권한이 DB 값을 읽는다 */
+	saveRoom(room: Room): void {
+		const { hostId, settings } = room;
+		this.#run(room.id, () =>
+			this.db.room.update({
+				where: { id: room.id },
+				data: { hostId, settings },
+			}),
+		);
+	}
+
 	ledger(room: Room, e: LedgerEntry): void {
 		const snapshot = toSnapshot(room);
 		this.#run(room.id, () =>

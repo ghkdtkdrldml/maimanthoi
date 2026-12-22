@@ -20,6 +20,7 @@ const room: RoomState = {
 	pauseAfterHand: false,
 	settings: { ...DEFAULT_SETTINGS, buyIn: 300 },
 	seats: [],
+	spectators: [],
 	hand: {
 		handId: "h",
 		street: "complete",

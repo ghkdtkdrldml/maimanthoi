@@ -80,6 +80,8 @@ export function useRoomSocket(roomId: string, nickname: string | null) {
 		rebuyDecision: (playerId: string, approve: boolean) =>
 			ref.current?.emit("host:rebuyDecision", { playerId, approve }),
 		kick: (playerId: string) => ref.current?.emit("host:kick", { playerId }),
+		transferHost: (playerId: string) =>
+			ref.current?.emit("host:transfer", { playerId }),
 		pause: (mode: "now" | "afterHand") =>
 			ref.current?.emit("host:pause", { mode }),
 		resume: () => ref.current?.emit("host:resume"),

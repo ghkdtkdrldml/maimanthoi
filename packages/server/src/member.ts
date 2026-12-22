@@ -27,6 +27,8 @@ export interface Member {
 	addOn: number;
 	rebuyRequested: boolean;
 	lastChatAt: number;
+	/** 이 방에서 바운티로 받은 칩 − 낸 칩. 스택에 이미 들어 있다 */
+	bounty: number;
 	socket?: GameSocket;
 }
 
@@ -52,6 +54,7 @@ export function newMember(
 		addOn: 0,
 		rebuyRequested: false,
 		lastChatAt: 0,
+		bounty: 0,
 		socket,
 	};
 }

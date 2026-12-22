@@ -8,7 +8,7 @@ import {
 } from "shared";
 import { MAX_SEATS } from "./blinds.ts";
 import { HandRunner } from "./hand-runner.ts";
-import { cashOut, record } from "./ledger.ts";
+import { record } from "./ledger.ts";
 import type { LiveHand } from "./live-hand.ts";
 import { type GameSocket, type Member, newMember } from "./member.ts";
 import { RoomError } from "./room-error.ts";
@@ -102,8 +102,10 @@ export class Room {
 		const m = this.member(playerId);
 		if (m.seat !== null) throw new RoomError("ALREADY_SEATED");
 		if (seat >= MAX_SEATS) throw new RoomError("INVALID_SEAT");
-		if ([...this.members.values()].some((o) => o.seat === seat))
-			throw new RoomError("SEAT_TAKEN");
+		const seated = [...this.members.values()].filter((o) => o.seat !== null);
+		if (seated.some((o) => o.seat === seat)) throw new RoomError("SEAT_TAKEN");
+		if (seated.length >= this.settings.maxPlayers)
+			throw new RoomError("TABLE_FULL");
 		m.seat = seat;
 		// 첫 착석만 바이인. 칩은 멤버에 남으니 일어났다 앉아도 새로 생기지 않는다
 		if (!m.boughtIn) {
@@ -151,7 +153,7 @@ export class Room {
 	}
 
 	rebuyDecision(hostId: string, playerId: string, approve: boolean): void {
-		this.#assertHost(hostId);
+		this.assertHost(hostId);
 		const m = this.member(playerId);
 		if (!m.rebuyRequested) throw new RoomError("NO_REBUY_REQUEST");
 		m.rebuyRequested = false;
@@ -167,51 +169,30 @@ export class Room {
 	}
 
 	addChips(hostId: string, playerId: string, amount: number): void {
-		this.#assertHost(hostId);
+		this.assertHost(hostId);
 		this.member(playerId).addOn += amount;
 		record(this, playerId, "ADD_ON", amount);
 		this.runner.schedule();
 		this.broadcast([]);
 	}
 
-	kick(hostId: string, playerId: string): void {
-		this.#assertHost(hostId);
-		if (playerId === hostId) throw new RoomError("BAD_REQUEST");
-		const m = this.member(playerId);
-		this.banned.add(playerId);
-		// 폴드했어도 핸드 끝에 스택이 덮어써지므로 캐시아웃은 그때 한다
-		if (this.runner.inHand(playerId)) m.leaving = true;
-		else {
-			m.seat = null;
-			cashOut(this, m);
-		}
-		m.socket?.emit("error", { code: "KICKED", message: "KICKED" });
-		m.socket?.disconnect(true);
-		Object.assign(m, {
-			socket: undefined,
-			connected: false,
-			offlineSince: Date.now(),
-			rebuyRequested: false,
-		});
-		this.runner.retime(playerId);
-		this.broadcast([]);
-	}
-
 	pause(hostId: string, mode: "now" | "afterHand"): void {
-		this.#assertHost(hostId);
+		this.assertHost(hostId);
 		this.runner.pause(mode);
 		this.broadcast([]);
 	}
 
 	resume(hostId: string): void {
-		this.#assertHost(hostId);
+		this.assertHost(hostId);
 		this.runner.resume();
 		this.broadcast([]);
 	}
 
 	start(playerId: string): void {
-		this.#assertHost(playerId);
-		if (this.started) throw new RoomError("ALREADY_STARTED");
+		this.assertHost(playerId);
+		// 자동 시작을 끄면 핸드 사이마다 호스트가 다시 누른다
+		if (this.runner.live || (this.started && this.settings.autoStartHands))
+			throw new RoomError("ALREADY_STARTED");
 		this.started = true;
 		if (!this.runner.startHand()) this.broadcast([]);
 	}
@@ -234,29 +215,18 @@ export class Room {
 
 	/** 블라인드·바이인은 핸드를 만들 때, 시간은 타이머를 걸 때 읽으므로 자연히 다음부터 적용된다 */
 	updateSettings(playerId: string, patch: UpdateSettingsPayload): void {
-		this.#assertHost(playerId);
+		this.assertHost(playerId);
 		const next = RoomSettingsSchema.safeParse({ ...this.settings, ...patch });
 		if (!next.success) throw new RoomError("BAD_REQUEST");
 		this.settings = next.data;
+		this.opts.store?.saveRoom(this);
+		// 자동 시작을 다시 켰을 때 멈춰 있던 방을 이어간다
+		this.runner.schedule();
 		this.broadcast([]);
 	}
 
 	close(): void {
 		this.runner.close();
-	}
-
-	/** 진행 중 핸드는 버린다(칩은 핸드 시작 전으로, 재시작과 같다) */
-	closeByHost(hostId: string): void {
-		this.#assertHost(hostId);
-		this.closed = true;
-		this.close();
-		this.runner.hand = null;
-		this.opts.store?.closeRoom(this);
-		for (const m of this.members.values()) {
-			m.socket?.emit("error", { code: "ROOM_CLOSED", message: "ROOM_CLOSED" });
-			m.socket?.disconnect(true);
-			Object.assign(m, { socket: undefined, connected: false });
-		}
 	}
 
 	broadcast(events: HandEvent[]): void {
@@ -277,7 +247,7 @@ export class Room {
 		return m;
 	}
 
-	#assertHost(playerId: string): void {
+	assertHost(playerId: string): void {
 		if (playerId !== this.hostId) throw new RoomError("NOT_HOST");
 	}
 

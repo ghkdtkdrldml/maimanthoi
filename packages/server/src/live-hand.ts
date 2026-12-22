@@ -17,6 +17,8 @@ export interface LiveHand {
 	/** 셔플 난수와 전체 이벤트. 리플레이용으로 저장한다 */
 	draws: number[];
 	log: HandEvent[];
+	/** 핸드 시작 때 설정. 끄면 승률을 계산하지도 보내지도 않는다 */
+	showEquity: boolean;
 }
 
 /** 연속 시간 초과가 이만큼이면 자리비움 */

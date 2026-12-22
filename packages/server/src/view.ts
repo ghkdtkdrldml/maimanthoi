@@ -38,6 +38,9 @@ export function toRoomState(room: Room, you: string): RoomState {
 					rebuyRequested: m.rebuyRequested,
 				};
 			}),
+		spectators: [...room.members.values()]
+			.filter((m) => m.seat === null && m.connected)
+			.map((m) => ({ playerId: m.id, nickname: m.nickname })),
 		hand: room.hand ? toHandView(room, room.hand, you) : null,
 	};
 }

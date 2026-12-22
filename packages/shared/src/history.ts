@@ -24,6 +24,8 @@ export const LedgerRowSchema = z.object({
 	chips,
 	/** chips + cashOut − buyIn */
 	net: z.number().int(),
+	/** net 가운데 7-2 바운티로 받은 칩 − 낸 칩 */
+	bounty: z.number().int(),
 });
 export type LedgerRow = z.infer<typeof LedgerRowSchema>;
 
@@ -131,6 +133,8 @@ export const RoomSnapshotSchema = z.object({
 				.object({ seat: z.number().int(), hand: z.number().int() })
 				.nullable()
 				.default(null),
+			// M12. 이 방에서 바운티로 받은 칩 − 낸 칩
+			bounty: z.number().int().default(0),
 		}),
 	),
 	banned: z.array(z.string()),

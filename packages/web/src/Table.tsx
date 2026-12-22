@@ -109,6 +109,7 @@ export function Table({ roomId }: { roomId: string }) {
 		room.started && between && funded < 2 && room.pausedAt === null;
 	// 남이 진행 중인 핸드에 내가 없으면 바로 리바이할 수 있다
 	const canRebuy = !!mySeat && mySeat.stack === 0 && (between || !me);
+	const full = room.seats.length >= room.settings.maxPlayers;
 	const angle = (seat: number) =>
 		Math.PI / 2 + ((seat - base) * 2 * Math.PI) / SEATS;
 	const pos = (seat: number) => {
@@ -136,7 +137,7 @@ export function Table({ roomId }: { roomId: string }) {
 			{recordsOpen && (
 				<RecordsDialog room={room} onClose={() => setRecordsOpen(false)} />
 			)}
-			{playersOpen && (
+			{playersOpen && room.hostId === room.you && (
 				<PlayersDialog
 					room={room}
 					actions={actions}
@@ -251,13 +252,17 @@ export function Table({ roomId }: { roomId: string }) {
 									// 빈 자리: 펠트에 그려진 번호 칸
 									<button
 										type="button"
-										disabled={!!mySeat}
+										disabled={!!mySeat || full}
 										onClick={() => actions.sit(i)}
 										aria-label={`${i + 1}번 자리에 앉기`}
 										className="flex h-16 w-14 flex-col items-center justify-center rounded-xl border-2 border-ink/20 text-muted enabled:hover:border-brass enabled:hover:text-brass disabled:cursor-default"
 									>
 										<span className="font-face text-xl font-bold">{i + 1}</span>
-										{!mySeat && <span className="text-[11px]">앉기</span>}
+										{!mySeat && (
+											<span className="text-[11px]">
+												{full ? "만석" : "앉기"}
+											</span>
+										)}
 									</button>
 								)}
 							</div>

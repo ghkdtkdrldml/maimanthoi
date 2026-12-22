@@ -23,6 +23,10 @@ export function TableHeader({
 }) {
 	const isHost = room.hostId === room.you;
 	const rebuys = room.seats.filter((s) => s.rebuyRequested).length;
+	// 자동 시작을 끄면 핸드 사이마다 호스트가 연다
+	const idle = !room.hand || room.hand.street === "complete";
+	const canStart =
+		!room.started || (!room.settings.autoStartHands && idle && !room.pausedAt);
 	return (
 		<header className="flex flex-wrap items-center gap-3 text-sm">
 			<a href="/" className="font-bold text-brass">
@@ -78,13 +82,13 @@ export function TableHeader({
 			>
 				초대 링크 복사
 			</button>
-			{isHost && !room.started && (
+			{isHost && canStart && (
 				<button
 					type="button"
 					onClick={actions.start}
 					className="min-h-11 rounded-lg bg-brass px-4 font-semibold text-felt-deep"
 				>
-					게임 시작
+					{room.started ? "다음 핸드" : "게임 시작"}
 				</button>
 			)}
 			{mySeat && (

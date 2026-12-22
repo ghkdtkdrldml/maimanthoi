@@ -81,6 +81,8 @@ function Ledger({ roomId }: { roomId: string }) {
 	if (!ledger) return <p className="text-muted">불러오는 중…</p>;
 	const name = (id: string) =>
 		ledger.rows.find((r) => r.playerId === id)?.nickname ?? "?";
+	// 바운티가 있었던 방만 열을 보여준다
+	const bounty = ledger.rows.some((r) => r.bounty !== 0);
 	// 칩 1개당 금액. 화면에서만 계산한다
 	const won = Math.max(Number(rate), 0);
 	const lines =
@@ -98,6 +100,7 @@ function Ledger({ roomId }: { roomId: string }) {
 						<th className="font-normal">캐시아웃</th>
 						<th className="font-normal">칩</th>
 						<th className="font-normal">손익</th>
+						{bounty && <th className="font-normal">바운티</th>}
 					</tr>
 				</thead>
 				<tbody>
@@ -111,6 +114,12 @@ function Ledger({ roomId }: { roomId: string }) {
 								{r.net > 0 ? "+" : ""}
 								{r.net}
 							</td>
+							{bounty && (
+								<td title="손익에 포함">
+									{r.bounty > 0 ? "+" : ""}
+									{r.bounty}
+								</td>
+							)}
 						</tr>
 					))}
 				</tbody>

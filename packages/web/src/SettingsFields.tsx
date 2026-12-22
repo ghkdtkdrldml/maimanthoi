@@ -10,6 +10,7 @@ const FIELDS: { key: NumberKey; label: string }[] = [
 	{ key: "buyIn", label: "바이인" },
 	{ key: "turnSeconds", label: "차례 시간(초)" },
 	{ key: "nextHandSeconds", label: "다음 핸드까지(초)" },
+	{ key: "maxPlayers", label: "최대 인원" },
 ];
 
 type BoolKey = {
@@ -17,6 +18,8 @@ type BoolKey = {
 }[keyof RoomSettings];
 
 const TOGGLES: { key: BoolKey; label: string }[] = [
+	{ key: "autoStartHands", label: "다음 핸드 자동 시작" },
+	{ key: "showEquity", label: "올인 승률 표시" },
 	{ key: "chatEnabled", label: "채팅" },
 	{ key: "emotesEnabled", label: "이모티콘" },
 	{ key: "runItTwice", label: "런잇트와이스 투표" },
@@ -100,7 +103,8 @@ export function SettingsFields({
 			{!settingsValid(value) && (
 				<p className="text-sm text-heart">
 					빅 블라인드는 스몰 이상, 바이인은 빅 블라인드 이상이어야 합니다. 차례
-					시간은 5~300초, 다음 핸드까지는 1~30초, 바운티는 BB 1~100배.
+					시간은 5~300초, 다음 핸드까지는 1~30초, 최대 인원은 2~9명, 바운티는 BB
+					1~100배.
 				</p>
 			)}
 		</>

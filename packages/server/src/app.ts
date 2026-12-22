@@ -4,16 +4,13 @@ import { join } from "node:path";
 import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
 import {
-	AddChipsSchema,
 	ChatSendSchema,
 	type ClientToServerEvents,
 	CreateRoomRequestSchema,
 	DEFAULT_SETTINGS,
 	EmoteThrowSchema,
 	JoinSchema,
-	PauseSchema,
 	PlayerActionSchema,
-	RebuyDecisionSchema,
 	RebuySchema,
 	RitVoteSchema,
 	RUNOUT_STEP_MS,
@@ -21,12 +18,11 @@ import {
 	SessionRequestSchema,
 	ShowCardsSchema,
 	SitSchema,
-	TargetSchema,
-	UpdateSettingsSchema,
 } from "shared";
 import { Server } from "socket.io";
 import { registerApi } from "./api.ts";
 import type { Db } from "./db.ts";
+import { type Handle, onHostEvents, parse } from "./host.ts";
 import { restore } from "./ledger.ts";
 import { rateLimiter } from "./rate-limit.ts";
 import { type GameSocket, Room, RoomError, type RoomOptions } from "./room.ts";
@@ -185,24 +181,15 @@ export function buildApp(opts: AppOptions = {}) {
 		let room: Room | undefined;
 		let playerId = "";
 		/** 입장한 소켓만, 검증 실패와 규칙 위반은 error 이벤트로 돌려준다 */
-		const handle = (fn: (r: Room) => void) => {
+		const handle: Handle = (fn) => {
 			try {
 				if (!room) throw new RoomError("NOT_JOINED");
-				fn(room);
+				fn(room, playerId);
 			} catch (e) {
 				const err = e instanceof RoomError ? e : new RoomError("INTERNAL");
 				socket.emit("error", { code: err.code, message: err.message });
 			}
 		};
-		const parse = <T>(
-			schema: { safeParse(v: unknown): { success: boolean; data?: T } },
-			v: unknown,
-		): T => {
-			const r = schema.safeParse(v);
-			if (!r.success) throw new RoomError("BAD_REQUEST");
-			return r.data as T;
-		};
-
 		socket.on("room:join", async (payload, ack) => {
 			const reply = typeof ack === "function" ? ack : () => {};
 			const p = JoinSchema.safeParse(payload);
@@ -236,10 +223,6 @@ export function buildApp(opts: AppOptions = {}) {
 			handle((r) => r.sit(playerId, parse(SitSchema, p).seatIndex)),
 		);
 		socket.on("seat:stand", () => handle((r) => r.stand(playerId)));
-		socket.on("host:startGame", () => handle((r) => r.start(playerId)));
-		socket.on("host:updateSettings", (p) =>
-			handle((r) => r.updateSettings(playerId, parse(UpdateSettingsSchema, p))),
-		);
 		socket.on("hand:show", (p) =>
 			handle((r) => r.show(playerId, parse(ShowCardsSchema, p).handId)),
 		);
@@ -261,26 +244,6 @@ export function buildApp(opts: AppOptions = {}) {
 		socket.on("chat:send", (p) =>
 			handle((r) => sendChat(r, playerId, parse(ChatSendSchema, p).text)),
 		);
-		socket.on("host:addChips", (p) =>
-			handle((r) => {
-				const { playerId: target, amount } = parse(AddChipsSchema, p);
-				r.addChips(playerId, target, amount);
-			}),
-		);
-		socket.on("host:rebuyDecision", (p) =>
-			handle((r) => {
-				const { playerId: target, approve } = parse(RebuyDecisionSchema, p);
-				r.rebuyDecision(playerId, target, approve);
-			}),
-		);
-		socket.on("host:kick", (p) =>
-			handle((r) => r.kick(playerId, parse(TargetSchema, p).playerId)),
-		);
-		socket.on("host:pause", (p) =>
-			handle((r) => r.pause(playerId, parse(PauseSchema, p).mode)),
-		);
-		socket.on("host:resume", () => handle((r) => r.resume(playerId)));
-		socket.on("host:closeRoom", () => handle((r) => r.closeByHost(playerId)));
 		socket.on("player:ritVote", (p) =>
 			handle((r) => {
 				const { handId, agree } = parse(RitVoteSchema, p);
@@ -293,6 +256,7 @@ export function buildApp(opts: AppOptions = {}) {
 				emote(r, playerId, targetPlayerId, emoteId);
 			}),
 		);
+		onHostEvents(socket, handle);
 		socket.on("disconnect", () => room?.disconnect(playerId, socket));
 	});
 

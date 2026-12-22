@@ -4,7 +4,7 @@ import type { RoomActions } from "./useRoomSocket.ts";
 
 const btn = "min-h-11 rounded-lg border border-ink/30 px-3";
 
-/** 호스트용 플레이어 관리: 착석한 사람 목록, 리바이 승인, 칩 추가, 강퇴 */
+/** 호스트용 플레이어 관리: 착석한 사람 목록, 리바이 승인, 칩 추가, 강퇴, 호스트 넘기기, 관전자 */
 export function PlayersDialog({
 	room,
 	actions,
@@ -39,6 +39,20 @@ export function PlayersDialog({
 						))}
 					</ul>
 				)}
+				<h3 className="font-bold">관전 {room.spectators.length}명</h3>
+				<ul className="flex flex-col gap-2">
+					{room.spectators.map((s) => (
+						<li key={s.playerId} className="flex items-center gap-2">
+							<span className="min-w-0 flex-1 truncate">{s.nickname}</span>
+							{s.playerId !== room.you && (
+								<TransferButton
+									nickname={s.nickname}
+									onConfirm={() => actions.transferHost(s.playerId)}
+								/>
+							)}
+						</li>
+					))}
+				</ul>
 				<button
 					type="button"
 					onClick={() => ref.current?.close()}
@@ -106,6 +120,12 @@ function PlayerRow({
 				칩 추가
 			</button>
 			{!self && (
+				<TransferButton
+					nickname={seat.nickname}
+					onConfirm={() => actions.transferHost(id)}
+				/>
+			)}
+			{!self && (
 				<button
 					type="button"
 					onClick={() =>
@@ -119,5 +139,27 @@ function PlayerRow({
 				</button>
 			)}
 		</li>
+	);
+}
+
+function TransferButton({
+	nickname,
+	onConfirm,
+}: {
+	nickname: string;
+	onConfirm: () => void;
+}) {
+	return (
+		<button
+			type="button"
+			onClick={() =>
+				confirm(
+					`${nickname}님에게 호스트를 넘길까요? 되돌리려면 그 사람이 다시 넘겨야 합니다.`,
+				) && onConfirm()
+			}
+			className={btn}
+		>
+			호스트 넘기기
+		</button>
 	);
 }

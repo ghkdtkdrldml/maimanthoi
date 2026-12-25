@@ -10,24 +10,25 @@ const SUIT = {
 	c: { glyph: "♣", color: "text-club" },
 } as const;
 
+// 숫자는 카드 폭의 절반쯤. 좌석의 작은 카드도 읽혀야 한다
 const SIZE = {
 	sm: {
 		box: "h-[52px] w-9",
-		corner: "text-[11px]",
+		rank: "text-[20px]",
+		suit: "text-[14px]",
 		pip: "text-xl",
-		face: "text-xl",
 	},
 	md: {
 		box: "h-[72px] w-[52px]",
-		corner: "text-sm",
+		rank: "text-[28px]",
+		suit: "text-[18px]",
 		pip: "text-3xl",
-		face: "text-3xl",
 	},
 	lg: {
 		box: "h-24 w-[68px]",
-		corner: "text-base",
-		pip: "text-4xl",
-		face: "text-4xl",
+		rank: "text-[36px]",
+		suit: "text-[22px]",
+		pip: "text-[42px]",
 	},
 } as const;
 
@@ -85,17 +86,7 @@ export function Card({
 			</div>
 		);
 
-	const rank = card[0] === "T" ? "10" : card[0];
 	const suit = SUIT[card[1] as keyof typeof SUIT];
-	const court = rank === "J" || rank === "Q" || rank === "K";
-	const corner = (
-		<span
-			className={`flex flex-col items-center font-bold leading-none ${s.corner}`}
-		>
-			<span className="font-face">{rank}</span>
-			<span>{suit.glyph}</span>
-		</span>
-	);
 	return (
 		<div
 			role="img"
@@ -103,24 +94,15 @@ export function Card({
 			style={style}
 			className={`${base} card-face ${suit.color} border border-black/15`}
 		>
-			<div className="absolute left-0.5 top-0.5">{corner}</div>
-			{size !== "sm" && (
-				<div className="absolute bottom-0.5 right-0.5 rotate-180">{corner}</div>
-			)}
-			<div className="absolute inset-0 grid place-items-center">
-				{court ? (
-					// 그림 카드: 테두리 안에 큰 세리프 글자
-					<span
-						className={`grid place-items-center rounded-sm border border-current/40 px-1 font-face font-bold ${s.face} ${size === "sm" ? "mt-3" : ""}`}
-					>
-						{rank}
-					</span>
-				) : (
-					<span className={`${s.pip} ${size === "sm" ? "mt-3" : ""}`}>
-						{suit.glyph}
-					</span>
-				)}
-			</div>
+			<span className="absolute left-0.5 top-0 flex flex-col items-center font-extrabold leading-none">
+				<span className={`tracking-tighter ${s.rank}`}>
+					{card[0] === "T" ? "10" : card[0]}
+				</span>
+				<span className={s.suit}>{suit.glyph}</span>
+			</span>
+			<span className={`absolute bottom-0 right-0.5 leading-none ${s.pip}`}>
+				{suit.glyph}
+			</span>
 		</div>
 	);
 }

@@ -1,5 +1,6 @@
 import type { HandPlayerView, SeatView } from "shared";
 import { Card } from "./Card.tsx";
+import { signed } from "./result.ts";
 
 interface Props {
 	seat: SeatView;
@@ -122,7 +123,7 @@ export function Seat(p: Props) {
 						key={won}
 						className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-win px-2 py-0.5 text-sm font-extrabold text-felt-deep shadow-lg animate-rise"
 					>
-						+{won}
+						{signed(won)}
 					</span>
 				)}
 			</div>

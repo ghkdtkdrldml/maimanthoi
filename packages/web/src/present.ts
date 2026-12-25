@@ -1,5 +1,6 @@
 import type { HandCategory, HandEvent } from "engine";
 import { type HandView, type RoomState, RUNOUT_STEP_MS } from "shared";
+import { boardWins } from "./result.ts";
 import { useStore } from "./store.ts";
 
 type Store = ReturnType<typeof useStore.getState>;
@@ -43,7 +44,9 @@ export function present(room: RoomState, events: HandEvent[]): void {
 	const set = useStore.setState;
 	const prev = useStore.getState();
 	const actions = { ...prev.lastActions };
-	let { winners, madeHands, bounty } = prev;
+	let { winners, boardResults, madeHands, bounty } = prev;
+	/** 보드별 패 이름 */
+	const names: Record<string, string>[] = [{}, {}];
 	const won = new Map<string, number>();
 	/** 정산으로 바뀐 스택(팟 + 바운티). 런아웃 중엔 이만큼 빼서 정산 전 스택을 보여준다 */
 	const delta = new Map<string, number>();
@@ -53,6 +56,7 @@ export function present(room: RoomState, events: HandEvent[]): void {
 		if (e.type === "handStart") {
 			for (const k in actions) delete actions[k];
 			winners = {};
+			boardResults = [];
 			madeHands = {};
 			bounty = null;
 		}
@@ -72,6 +76,7 @@ export function present(room: RoomState, events: HandEvent[]): void {
 				...e.hands.map((h) => [h.playerId, CATEGORY[h.category]]),
 				...e.mucked.map((id) => [id, "먹"]),
 			]);
+			names[e.run === 2 ? 1 : 0] = { ...shown };
 			// 런잇트와이스는 보드별 패 이름을 "첫 보드 / 둘째 보드"로
 			if (e.run === 2)
 				for (const id in shown) shown[id] = `${madeHands[id]} / ${shown[id]}`;
@@ -86,14 +91,26 @@ export function present(room: RoomState, events: HandEvent[]): void {
 	}
 	const hand = room.hand;
 	if (won.size > 0 && hand) {
-		// 순이익(받은 칩 - 낸 칩)이 있는 사람만 승자. 남는 베트 반환은 이긴 게 아니다
+		// 겨룬 팟에서 받은 사람이 승자(남는 베트 반환은 이긴 게 아니다). 금액은 받은 칩 - 낸 칩
 		winners = {};
+		const wins = boardWins(
+			events,
+			new Map(hand.players.map((p) => [p.playerId, p.committed])),
+		);
 		for (const p of hand.players) {
-			const net = (won.get(p.playerId) ?? 0) - p.committed;
-			if (net > 0) winners[p.playerId] = net;
+			if (wins.some((m) => m.has(p.playerId)))
+				winners[p.playerId] = (won.get(p.playerId) ?? 0) - p.committed;
 		}
+		if (hand.board2)
+			boardResults = wins.map((m, i) =>
+				[...m].map(([playerId, amount]) => ({
+					playerId,
+					amount,
+					hand: names[i]?.[playerId],
+				})),
+			);
 	}
-	const done = () => set({ room, winners, madeHands, bounty });
+	const done = () => set({ room, winners, boardResults, madeHands, bounty });
 	set({
 		clockOffset: room.serverTime - Date.now(),
 		lastActions: actions,

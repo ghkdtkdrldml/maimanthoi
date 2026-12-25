@@ -1,6 +1,7 @@
 import type { Card as CardCode } from "engine";
 import type { HandView, RoomState, SeatView } from "shared";
 import { Card } from "./Card.tsx";
+import { signed } from "./result.ts";
 import type { useStore } from "./store.ts";
 import type { RoomActions } from "./useRoomSocket.ts";
 
@@ -11,6 +12,7 @@ interface Props {
 	mySeat: SeatView | undefined;
 	actions: RoomActions;
 	winners: Store["winners"];
+	boardResults: Store["boardResults"];
 	madeHands: Store["madeHands"];
 	bounty: Store["bounty"];
 	/** 핸드 사이(런아웃 연출이 끝난 뒤) */
@@ -156,9 +158,33 @@ export function TableCenter(p: Props) {
 					role="status"
 					className="flex flex-col items-center gap-0.5 rounded-xl border border-win/60 bg-felt-deep/90 px-4 py-2 shadow-xl animate-banner"
 				>
-					{winnerIds.map((id) => (
+					{p.boardResults.map((wins, i) => (
+						<span
+							// biome-ignore lint/suspicious/noArrayIndexKey: 순서가 곧 보드 번호
+							key={i}
+							className="text-base font-bold text-win"
+						>
+							<span className="mr-1.5 text-xs text-muted">보드 {i + 1}</span>
+							{wins
+								.map(
+									(w) =>
+										`${nick(w.playerId)} ${w.amount.toLocaleString()} 획득${w.hand ? ` (${w.hand})` : ""}`,
+								)
+								.join(", ")}
+						</span>
+					))}
+					{p.boardResults.length > 0 && (
+						<span className="text-xs font-semibold text-ink">
+							핸드 손익{" "}
+							{winnerIds
+								.map((id) => `${nick(id)} ${signed(winners[id] ?? 0)}`)
+								.join(" · ")}
+						</span>
+					)}
+					{(p.boardResults.length > 0 ? [] : winnerIds).map((id) => (
 						<span key={id} className="text-base font-bold text-win">
-							{nick(id)} 승리 +{winners[id]?.toLocaleString()}
+							{nick(id)} {(winners[id] ?? 0) > 0 ? "승리" : "팟 일부 획득"}{" "}
+							{signed(winners[id] ?? 0)}
 							{madeHands[id] && (
 								<span className="ml-1.5 text-xs font-semibold text-ink">
 									{madeHands[id]}

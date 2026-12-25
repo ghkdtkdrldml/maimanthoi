@@ -10,8 +10,10 @@ interface Store {
 	error: string | null;
 	/** 이번 스트리트에 각자 마지막으로 한 액션 문구 */
 	lastActions: Record<string, string>;
-	/** 지난 핸드에서 팟을 받은 사람과 금액. 다음 핸드 시작 때 비운다 */
+	/** 지난 핸드에서 팟을 이긴 사람과 핸드 손익(0 이하일 수 있다). 다음 핸드 시작 때 비운다 */
 	winners: Record<string, number>;
+	/** 런잇트와이스에서 보드별로 이긴 사람과 받은 칩. 아니면 빈 배열 */
+	boardResults: { playerId: string; amount: number; hand?: string }[][];
 	/** 쇼다운에서 공개된 패 이름 */
 	madeHands: Record<string, string>;
 	/** 서버가 보관한 최근 채팅 + 이후 받은 것 */
@@ -31,6 +33,7 @@ export const useStore = create<Store>(() => ({
 	error: null,
 	lastActions: {},
 	winners: {},
+	boardResults: [],
 	madeHands: {},
 	chat: [],
 	bounty: null,

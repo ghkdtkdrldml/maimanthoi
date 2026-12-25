@@ -46,6 +46,7 @@ export function Table({ roomId }: { roomId: string }) {
 		error,
 		lastActions,
 		winners,
+		boardResults,
 		madeHands,
 		chat,
 		bounty,
@@ -192,6 +193,7 @@ export function Table({ roomId }: { roomId: string }) {
 						mySeat={mySeat}
 						actions={actions}
 						winners={winners}
+						boardResults={boardResults}
 						madeHands={madeHands}
 						bounty={bounty}
 						between={between}

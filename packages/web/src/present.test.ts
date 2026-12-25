@@ -123,7 +123,7 @@ it("런잇트와이스는 첫 보드 다음 둘째 보드를 펼치고, 바운�
 			board2,
 			players: (room.hand?.players ?? []).map((p) => ({
 				...p,
-				stack: p.playerId === "a" ? 210 : 190,
+				stack: p.playerId === "a" ? 110 : 290,
 			})),
 		},
 	};
@@ -153,14 +153,19 @@ it("런잇트와이스는 첫 보드 다음 둘째 보드를 펼치고, 바운�
 		},
 		{
 			type: "potAwarded",
-			amount: 200,
-			winners: [{ playerId: "a", amount: 200 }],
+			amount: 100,
+			winners: [{ playerId: "a", amount: 100 }],
+		},
+		{
+			type: "potAwarded",
+			amount: 100,
+			winners: [{ playerId: "b", amount: 100 }],
+			run: 2,
 		},
 		{
 			type: "potAwarded",
 			amount: 200,
 			winners: [{ playerId: "b", amount: 200 }],
-			run: 2,
 		},
 		{
 			type: "bounty",
@@ -191,7 +196,8 @@ it("런잇트와이스는 첫 보드 다음 둘째 보드를 펼치고, 바운�
 		b: "원페어 / 스트레이트",
 	});
 	expect(s().bounty).toEqual({ playerId: "a", total: 10 });
-	expect(s().winners).toEqual({ a: 100 });
+	// 하나씩 이겨 둘 다 본전이어도 승자는 비지 않는다
+	expect(s().winners).toEqual({ a: 0, b: 0 });
 });
 
 it("sweepOf: 이전 스냅샷보다 팟에 새로 모인 칩만, 다른 핸드면 없음", () => {
@@ -207,4 +213,63 @@ it("sweepOf: 이전 스냅샷보다 팟에 새로 모인 칩만, 다른 핸드�
 	]);
 	expect(sweepOf(after, after)).toBeNull();
 	expect(sweepOf({ ...before, handId: "x" }, after)).toBeNull();
+});
+
+it("런잇트와이스를 하나씩 이기면 본전인 사람도 보드별 승자로 나온다. 초과 베팅 반환은 뺀다", () => {
+	const hand = room.hand as NonNullable<RoomState["hand"]>;
+	const committed: Record<string, number> = { a: 182, b: 302 };
+	const rit: RoomState = {
+		...room,
+		hand: {
+			...hand,
+			board2: board,
+			players: [
+				...hand.players.map((p) => ({
+					...p,
+					committed: committed[p.playerId] ?? 0,
+				})),
+				{
+					playerId: "c",
+					seat: 2,
+					stack: 115,
+					bet: 0,
+					committed: 1,
+					folded: true,
+					allIn: false,
+					shown: false,
+					hole: null,
+				},
+			],
+		},
+	};
+	const cards: Card[] = ["9d", "9h"];
+	const award = (playerId: string, amount: number, run?: 2): HandEvent => ({
+		type: "potAwarded",
+		amount,
+		winners: [{ playerId, amount }],
+		...(run && { run }),
+	});
+	present(rit, [
+		{ type: "handStart", buttonSeat: 0, players: [] },
+		{
+			type: "showdown",
+			hands: [{ playerId: "a", cards, category: "three-of-a-kind" }],
+			mucked: [],
+		},
+		{
+			type: "showdown",
+			hands: [{ playerId: "b", cards, category: "full-house" }],
+			mucked: [],
+			run: 2,
+		},
+		award("a", 183),
+		award("b", 182, 2),
+		award("b", 120),
+	]);
+	const s = useStore.getState();
+	expect(s.winners).toEqual({ a: 1, b: 0 });
+	expect(s.boardResults).toEqual([
+		[{ playerId: "a", amount: 183, hand: "트리플" }],
+		[{ playerId: "b", amount: 182, hand: "풀하우스" }],
+	]);
 });

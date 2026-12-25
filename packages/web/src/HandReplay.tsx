@@ -4,6 +4,7 @@ import type { HandDetail, HandSummary } from "shared";
 import { getJson } from "./api.ts";
 import { Card } from "./Card.tsx";
 import { ACTION, CATEGORY } from "./present.ts";
+import { refundOf } from "./result.ts";
 
 const btn = "min-h-11 rounded-lg border border-ink/30 px-3 disabled:opacity-40";
 const SPEEDS = [1500, 800, 400];
@@ -93,9 +94,18 @@ function HandReplay({
 	const shown = hand.events.slice(0, step + 1);
 	// 화면에 그릴 것만 모은다(규칙 계산 없음): 보드, 공개된 홀카드, 로그 문구
 	const boards: CardCode[][] = [[], []];
+	// 둘째 보드 이벤트에는 새로 깐 카드만 있다. 앞부분은 첫 보드와 공유한다
+	const second = hand.events.flatMap((e) =>
+		e.type === "street" && e.run === 2 ? e.cards : [],
+	);
+	const refund = replayRefund(hand);
 	const holes = new Map<string, CardCode[]>();
 	for (const e of shown) {
-		if (e.type === "street") boards[e.run === 2 ? 1 : 0]?.push(...e.cards);
+		if (e.type === "street") {
+			if (e.run === 2 && boards[1]?.length === 0)
+				boards[1].push(...(boards[0]?.slice(0, 5 - second.length) ?? []));
+			boards[e.run === 2 ? 1 : 0]?.push(...e.cards);
+		}
 		if (e.type === "dealHole") holes.set(e.playerId, e.cards);
 		if (e.type === "reveal" || e.type === "showdown")
 			for (const h of e.hands) holes.set(h.playerId, h.cards);
@@ -113,7 +123,13 @@ function HandReplay({
 			{boards.map(
 				(b, i) =>
 					b.length > 0 && (
-						<div key={`board${i === 0 ? 1 : 2}`} className="flex gap-1">
+						<div
+							key={`board${i === 0 ? 1 : 2}`}
+							className="flex items-center gap-1"
+						>
+							{second.length > 0 && (
+								<span className="w-12 text-xs text-muted">보드 {i + 1}</span>
+							)}
 							{b.map((c) => (
 								<Card key={c} card={c} size="sm" />
 							))}
@@ -139,7 +155,7 @@ function HandReplay({
 				aria-live="polite"
 			>
 				{shown.map((e, i) => {
-					const text = describe(e, name);
+					const text = describe(e, name, refund, second.length > 0);
 					// biome-ignore lint/suspicious/noArrayIndexKey: 이벤트 순서가 곧 정체성
 					return text && <li key={i}>{text}</li>;
 				})}
@@ -186,7 +202,38 @@ function HandReplay({
 	);
 }
 
-function describe(e: HandEvent, name: (id: string) => string): string | null {
+/** 낸 칩 = 시작 − 끝 + 받은 칩(팟·바운티) − 낸 바운티. 이걸로 돌려받은 초과 베팅을 찾는다 */
+function replayRefund(hand: HandDetail) {
+	const committed = new Map<string, number>();
+	const add = (id: string, n: number) =>
+		committed.set(id, (committed.get(id) ?? 0) + n);
+	for (const e of hand.events) {
+		if (e.type === "handStart")
+			for (const p of e.players) add(p.playerId, p.stack);
+		if (e.type === "handEnd")
+			for (const id in e.stacks) add(id, -(e.stacks[id] ?? 0));
+		if (e.type === "potAwarded")
+			for (const w of e.winners) add(w.playerId, w.amount);
+		if (e.type === "bounty")
+			for (const p of e.paid) {
+				add(e.playerId, p.amount);
+				add(p.playerId, -p.amount);
+			}
+	}
+	return refundOf(committed);
+}
+
+function describe(
+	e: HandEvent,
+	name: (id: string) => string,
+	refund: ReturnType<typeof refundOf>,
+	twice: boolean,
+): string | null {
+	const board = !twice
+		? ""
+		: "run" in e && e.run === 2
+			? "보드 2: "
+			: "보드 1: ";
 	switch (e.type) {
 		case "postBlind":
 			return `${name(e.playerId)} ${e.blind === "sb" ? "스몰" : "빅"} 블라인드 ${e.amount}`;
@@ -195,13 +242,25 @@ function describe(e: HandEvent, name: (id: string) => string): string | null {
 		case "street":
 			return `── ${e.run === 2 ? "두 번째 보드 " : ""}${e.cards.join(" ")}`;
 		case "showdown":
-			return e.hands
-				.map((h) => `${name(h.playerId)} ${CATEGORY[h.category]}`)
-				.join(", ");
+			return (
+				board +
+				e.hands
+					.map((h) => `${name(h.playerId)} ${CATEGORY[h.category]}`)
+					.join(", ")
+			);
 		case "potAwarded":
-			return e.winners
-				.map((w) => `${name(w.playerId)} +${w.amount}`)
-				.join(", ");
+			if (
+				refund &&
+				e.run !== 2 &&
+				e.amount === refund.amount &&
+				e.winners.length === 1 &&
+				e.winners[0]?.playerId === refund.playerId
+			)
+				return `${name(refund.playerId)} 초과 베팅 ${refund.amount} 돌려받음`;
+			return (
+				board +
+				e.winners.map((w) => `${name(w.playerId)} +${w.amount}`).join(", ")
+			);
 		case "reveal":
 			return `${e.hands.map((h) => name(h.playerId)).join(", ")} 카드 공개`;
 		case "bounty":

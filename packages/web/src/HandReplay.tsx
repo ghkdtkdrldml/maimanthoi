@@ -56,14 +56,15 @@ export function HandHistory({ roomId, you }: { roomId: string; you: string }) {
 	);
 }
 
-function HandReplay({
+/** you·onBack은 기록 창에서만 준다. /h/핸드id로 바로 열면 없다 */
+export function HandReplay({
 	handId,
 	you,
 	onBack,
 }: {
 	handId: string;
-	you: string;
-	onBack: () => void;
+	you?: string;
+	onBack?: () => void;
 }) {
 	const [hand, setHand] = useState<HandDetail | null>(null);
 	const [step, setStep] = useState(0);
@@ -113,9 +114,15 @@ function HandReplay({
 	}
 	return (
 		<div className="flex flex-col gap-3">
-			<button type="button" onClick={onBack} className="self-start text-brass">
-				← 목록
-			</button>
+			{onBack && (
+				<button
+					type="button"
+					onClick={onBack}
+					className="self-start text-brass"
+				>
+					← 목록
+				</button>
+			)}
 			<h3 className="font-bold">
 				핸드 #{hand.handNo} · 블라인드 {hand.config.smallBlind}/
 				{hand.config.bigBlind}

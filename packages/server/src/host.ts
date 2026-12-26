@@ -8,6 +8,7 @@ import {
 import { cashOut } from "./ledger.ts";
 import type { GameSocket, Room } from "./room.ts";
 import { RoomError } from "./room-error.ts";
+import { postChat } from "./social.ts";
 
 /** 입장한 소켓에서만 fn을 부르고, 실패는 error 이벤트로 돌려준다(app.ts) */
 export type Handle = (fn: (r: Room, me: string) => void) => void;
@@ -46,6 +47,7 @@ export function onHostEvents(socket: GameSocket, handle: Handle): void {
 	);
 	socket.on("host:resume", () => handle((r, me) => r.resume(me)));
 	socket.on("host:closeRoom", () => handle((r, me) => closeRoom(r, me)));
+	socket.on("host:claim", () => handle((r, me) => claimHost(r, me)));
 	socket.on("host:transfer", (p) =>
 		handle((r, me) => transferHost(r, me, parse(TargetSchema, p).playerId)),
 	);
@@ -93,6 +95,20 @@ export function transferHost(room: Room, hostId: string, to: string): void {
 	room.assertHost(hostId);
 	room.member(to);
 	if (to === hostId || room.banned.has(to)) throw new RoomError("BAD_REQUEST");
+	setHost(room, to);
+}
+
+/** 호스트가 오래 끊겨 있으면 앉은 사람이 이어받는다. 원래 호스트가 돌아와도 자동으로 돌려주지 않는다 */
+function claimHost(room: Room, playerId: string): void {
+	const m = room.member(playerId);
+	if (m.seat === null) throw new RoomError("NOT_SEATED");
+	if (room.hostClaimAt === null || Date.now() < room.hostClaimAt)
+		throw new RoomError("HOST_PRESENT");
+	setHost(room, playerId);
+	postChat(room, m, "호스트를 이어받았습니다");
+}
+
+function setHost(room: Room, to: string): void {
 	room.hostId = to;
 	room.opts.store?.saveRoom(room);
 	room.broadcast([]);

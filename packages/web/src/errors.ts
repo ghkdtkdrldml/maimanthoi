@@ -6,6 +6,7 @@ export const ERRORS: Record<string, string> = {
 	NICKNAME_LOCKED: "다른 사람이 PIN으로 잠근 닉네임입니다.",
 	SEAT_TAKEN: "이미 누가 앉은 자리입니다.",
 	NOT_HOST: "호스트만 할 수 있습니다.",
+	HOST_PRESENT: "이미 호스트가 있거나 아직 이어받을 수 없습니다.",
 	NOT_YOUR_TURN: "내 차례가 아닙니다.",
 	PAUSED: "일시정지 중입니다.",
 	KICKED: "호스트가 방에서 내보냈습니다.",

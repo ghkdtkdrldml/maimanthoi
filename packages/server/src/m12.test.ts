@@ -98,6 +98,39 @@ it("호스트 위임: 예전 호스트는 NOT_HOST, 새 호스트는 호스트 �
 	await until(() => a.state?.spectators.length === 0);
 });
 
+it("호스트 이어받기: 호스트가 끊기고 시간이 지나야, 앉은 사람만, 먼저 누른 한 명만", async () => {
+	const { url, roomId, a, b } = await headsUp({ hostClaimMs: 300 });
+	const c = await bot(url, roomId, "c");
+	a.socket.emit("host:startGame");
+	a.socket.emit("host:pause", { mode: "now" });
+	await until(() => !!b.state?.pausedAt);
+	expect(b.state?.hostClaimAt).toBeNull();
+	b.socket.emit("host:claim");
+	await until(() => b.errors.length === 1);
+
+	a.socket.disconnect();
+	await until(() => !!b.state?.hostClaimAt);
+	b.socket.emit("host:claim");
+	await until(() => b.errors.length === 2);
+	expect(b.errors).toEqual(["HOST_PRESENT", "HOST_PRESENT"]);
+
+	await new Promise((r) => setTimeout(r, 350));
+	c.socket.emit("host:claim");
+	await until(() => c.errors.includes("NOT_SEATED"));
+	b.socket.emit("host:claim");
+	await until(() => c.state?.hostId === b.id && c.chat.length === 1);
+	expect(c.state?.hostClaimAt).toBeNull();
+	c.socket.emit("seat:sit", { seatIndex: 2 });
+	c.socket.emit("host:claim");
+	await until(() => c.errors.includes("HOST_PRESENT"));
+
+	b.socket.emit("host:resume");
+	await until(() => c.state?.pausedAt === null);
+	// 원래 호스트가 돌아와도 권한은 그대로
+	const back = await bot(url, roomId, "host", a.token);
+	await until(() => back.state?.hostId === b.id);
+});
+
 it("바운티는 멤버에 쌓여 원장 줄에 따로 나오고 net에는 이미 들어 있다", () => {
 	const room = new Room("r", "a", DEFAULT_SETTINGS, {
 		rng: { int: () => 0 },

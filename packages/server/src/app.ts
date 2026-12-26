@@ -39,6 +39,7 @@ export interface AppOptions {
 	turnMs?: number;
 	runoutStepMs?: number;
 	ritVoteMs?: number;
+	hostClaimMs?: number;
 	logger?: boolean;
 	/** 앞단 프록시 홉 수(Railway는 1). X-Forwarded-For로 IP 레이트 리밋 키를 정한다 */
 	trustProxy?: number;
@@ -63,6 +64,7 @@ export function buildApp(opts: AppOptions = {}) {
 		rng: { int: (max) => randomInt(max) },
 		nextHandDelayMs: opts.nextHandDelayMs,
 		turnMs: opts.turnMs,
+		hostClaimMs: opts.hostClaimMs,
 		ritVoteMs: opts.ritVoteMs,
 		runoutStepMs: opts.runoutStepMs ?? RUNOUT_STEP_MS,
 		store,

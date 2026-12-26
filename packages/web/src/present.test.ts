@@ -15,7 +15,7 @@ const room: RoomState = {
 	you: "a",
 	hostId: "a",
 	started: true,
-	hostOnline: true,
+	hostClaimAt: null,
 	pausedAt: null,
 	pauseAfterHand: false,
 	settings: { ...DEFAULT_SETTINGS, buyIn: 300 },

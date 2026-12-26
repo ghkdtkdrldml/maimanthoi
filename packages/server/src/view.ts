@@ -17,7 +17,7 @@ export function toRoomState(room: Room, you: string): RoomState {
 		you,
 		hostId: room.hostId,
 		started: room.started,
-		hostOnline: !!room.members.get(room.hostId)?.connected,
+		hostClaimAt: room.hostClaimAt,
 		pausedAt: room.runner.pausedAt,
 		pauseAfterHand: room.runner.pauseAfterHand,
 		settings: room.settings,

@@ -198,7 +198,8 @@ export const RoomStateSchema = z.object({
 	you: id,
 	hostId: id,
 	started: z.boolean(),
-	hostOnline: z.boolean(),
+	/** 호스트가 끊겨 있으면 앉은 사람이 host:claim을 할 수 있는 시각(서버 ms). 접속 중이면 null */
+	hostClaimAt: z.number().nullable(),
 	/** 일시정지 시각(서버 ms). 정지 중이 아니면 null */
 	pausedAt: z.number().nullable(),
 	/** 현재 핸드가 끝나면 정지 */
@@ -261,6 +262,7 @@ export interface ClientToServerEvents {
 	"host:closeRoom": () => void;
 	/** 호스트를 다른 멤버에게 넘긴다 */
 	"host:transfer": (p: TargetPayload) => void;
+	"host:claim": () => void;
 	/** 런잇트와이스 동의. 한 명이라도 반대하면 한 번만 돌린다 */
 	"player:ritVote": (p: RitVotePayload) => void;
 	"emote:throw": (p: EmoteThrowPayload) => void;

@@ -5,6 +5,7 @@ import { CardSkinDialog } from "./CardSkinDialog.tsx";
 import { ChatBubbles, ChatDock } from "./Chat.tsx";
 import { ChipSweep, EmoteLayer, EmoteMenu } from "./EmoteLayer.tsx";
 import { ERRORS, FATAL } from "./errors.ts";
+import { HostOffline } from "./HostOffline.tsx";
 import { NicknameForm } from "./NicknameForm.tsx";
 import { PlayersDialog } from "./PlayersDialog.tsx";
 import { CATEGORY } from "./present.ts";
@@ -159,11 +160,11 @@ export function Table({ roomId }: { roomId: string }) {
 						: "이번 핸드가 끝나면 일시정지합니다"}
 				</p>
 			)}
-			{!room.hostOnline && (
-				<p className="rounded bg-black/50 px-3 py-2 text-sm text-muted">
-					호스트가 오프라인입니다
-				</p>
-			)}
+			<HostOffline
+				room={room}
+				clockOffset={clockOffset}
+				onClaim={actions.claimHost}
+			/>
 			{!connected && !FATAL.includes(error ?? "") && (
 				<p className="rounded bg-heart/80 px-3 py-2 text-sm">
 					연결이 끊겼습니다. 다시 연결하는 중

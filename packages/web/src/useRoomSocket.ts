@@ -92,6 +92,7 @@ export function useRoomSocket(roomId: string, nickname: string | null) {
 		kick: (playerId: string) => ref.current?.emit("host:kick", { playerId }),
 		transferHost: (playerId: string) =>
 			ref.current?.emit("host:transfer", { playerId }),
+		claimHost: () => ref.current?.emit("host:claim"),
 		pause: (mode: "now" | "afterHand") =>
 			ref.current?.emit("host:pause", { mode }),
 		resume: () => ref.current?.emit("host:resume"),

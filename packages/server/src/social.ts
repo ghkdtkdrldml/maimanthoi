@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { CHAT_HISTORY, EMOTE_INTERVAL_MS, type EmoteId } from "shared";
-import type { Room } from "./room.ts";
+import type { Member, Room } from "./room.ts";
 import { RoomError } from "./room-error.ts";
 
 const CHAT_INTERVAL_MS = 1000;
@@ -12,12 +12,17 @@ export function sendChat(room: Room, playerId: string, text: string): void {
 	if (now - m.lastChatAt < CHAT_INTERVAL_MS)
 		throw new RoomError("RATE_LIMITED");
 	m.lastChatAt = now;
+	postChat(room, m, text);
+}
+
+/** 제한 없이 m의 이름으로 채팅에 남긴다(서버가 알릴 때도 쓴다) */
+export function postChat(room: Room, m: Member, text: string): void {
 	const msg = {
 		id: randomUUID(),
 		from: m.id,
 		nickname: m.nickname,
 		text,
-		time: now,
+		time: Date.now(),
 	};
 	room.chat.push(msg);
 	if (room.chat.length > CHAT_HISTORY) room.chat.shift();

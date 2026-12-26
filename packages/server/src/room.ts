@@ -28,11 +28,16 @@ export interface RoomOptions {
 	runoutStepMs: number;
 	/** 테스트용. 없으면 RIT_VOTE_MS */
 	ritVoteMs?: number;
+	/** 테스트용. 없으면 HOST_CLAIM_MS */
+	hostClaimMs?: number;
 	/** DB 저장. 없으면 메모리에만 */
 	store?: Store;
 }
 
 export { MAX_SEATS } from "./blinds.ts";
+
+/** 호스트가 이만큼 끊겨 있으면 앉은 사람이 이어받을 수 있다 */
+const HOST_CLAIM_MS = 2 * 60_000;
 
 export class Room {
 	id: string;
@@ -46,6 +51,8 @@ export class Room {
 	banned = new Set<string>();
 	chat: ChatMessage[] = [];
 	ledger: LedgerEntry[] = [];
+	/** 호스트가 한 번도 안 들어온 방의 이어받기 기준 */
+	readonly #createdAt = Date.now();
 	readonly opts: RoomOptions;
 	readonly runner = new HandRunner(this);
 
@@ -63,6 +70,16 @@ export class Room {
 
 	get hand(): LiveHand | null {
 		return this.runner.hand;
+	}
+
+	/** 호스트가 접속 중이면 null */
+	get hostClaimAt(): number | null {
+		const host = this.members.get(this.hostId);
+		if (host?.connected) return null;
+		return (
+			(host?.offlineSince ?? this.#createdAt) +
+			(this.opts.hostClaimMs ?? HOST_CLAIM_MS)
+		);
 	}
 
 	join(playerId: string, nickname: string, socket: GameSocket): void {

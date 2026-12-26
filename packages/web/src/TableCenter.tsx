@@ -23,6 +23,7 @@ interface Props {
 	now: number;
 }
 
+/** 번호가 붙은 보드(런잇트와이스)는 둘 다 들어가게 작은 카드로 */
 function Board({ cards, label }: { cards: CardCode[]; label?: string }) {
 	return (
 		<div className="flex items-center gap-1">
@@ -31,7 +32,13 @@ function Board({ cards, label }: { cards: CardCode[]; label?: string }) {
 			)}
 			{cards.map((c, i) => (
 				// 플랍 세 장은 차례로 뒤집힌다
-				<Card key={c} card={c} anim="flip" delayMs={i < 3 ? i * 140 : 0} />
+				<Card
+					key={c}
+					card={c}
+					size={label ? "sm" : "board"}
+					anim="flip"
+					delayMs={i < 3 ? i * 140 : 0}
+				/>
 			))}
 		</div>
 	);
@@ -48,10 +55,17 @@ export function TableCenter(p: Props) {
 	const rit = hand?.rit;
 	const myVote = !!rit && rit.pending.includes(room.you);
 	return (
-		<div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+		// 아래쪽은 내 좌석과 카드 자리(Table의 pos와 같은 값)라 비워 둔다
+		<div className="absolute inset-x-0 top-0 bottom-[calc(8%+96px)] flex flex-col items-center justify-end gap-1 pb-1 sm:gap-2 sm:justify-center">
+			<span
+				className={`text-xs text-ink/70 ${hand?.board2 ? "max-sm:hidden" : ""}`}
+			>
+				블라인드 {room.settings.smallBlind}/{room.settings.bigBlind}
+			</span>
 			<Board cards={hand?.board ?? []} label={hand?.board2 ? "1" : undefined} />
 			{hand?.board2 && <Board cards={hand.board2} label="2" />}
-			{hand && hand.pot > 0 && (
+			{/* 결과 배너가 뜨면 팟은 이미 나눠졌다 */}
+			{hand && hand.pot > 0 && winnerIds.length === 0 && (
 				<span
 					key={hand.pot}
 					className="flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-0.5 text-sm font-semibold animate-pop"
@@ -60,7 +74,7 @@ export function TableCenter(p: Props) {
 					{hand.pot.toLocaleString()}
 				</span>
 			)}
-			{hand && hand.pots.length > 1 && (
+			{hand && hand.pots.length > 1 && winnerIds.length === 0 && (
 				<div className="flex flex-wrap justify-center gap-1 text-xs font-semibold">
 					{hand.pots.map((amount, i) => (
 						<span
@@ -133,73 +147,80 @@ export function TableCenter(p: Props) {
 					칩이 있는 플레이어가 2명 이상이어야 다음 핸드를 시작합니다
 				</span>
 			)}
-			{me && hand && p.between && !me.shown && (
-				<button
-					type="button"
-					onClick={() => actions.show(hand.handId)}
-					className="min-h-11 rounded-lg border border-brass px-4 font-semibold text-brass"
-				>
-					내 카드 보여주기
-				</button>
-			)}
-			{p.canRebuy && mySeat && (
-				<button
-					type="button"
-					onClick={() => actions.rebuy(mySeat.rebuyRequested)}
-					className="min-h-11 rounded-lg bg-brass px-4 font-semibold text-felt-deep"
-				>
-					{mySeat.rebuyRequested
-						? "리바이 요청 취소"
-						: `리바이${approval ? " 요청" : ""} ${room.settings.buyIn.toLocaleString()}`}
-				</button>
-			)}
-			{(winnerIds.length > 0 || bounty) && (
-				<div
-					role="status"
-					className="flex flex-col items-center gap-0.5 rounded-xl border border-win/60 bg-felt-deep/90 px-4 py-2 shadow-xl animate-banner"
-				>
-					{p.boardResults.map((wins, i) => (
-						<span
-							// biome-ignore lint/suspicious/noArrayIndexKey: 순서가 곧 보드 번호
-							key={i}
-							className="text-base font-bold text-win"
-						>
-							<span className="mr-1.5 text-xs text-muted">보드 {i + 1}</span>
-							{wins
-								.map(
-									(w) =>
-										`${nick(w.playerId)} ${w.amount.toLocaleString()} 획득${w.hand ? ` (${w.hand})` : ""}`,
-								)
-								.join(", ")}
-						</span>
-					))}
-					{p.boardResults.length > 0 && (
-						<span className="text-xs font-semibold text-ink">
-							핸드 손익{" "}
-							{winnerIds
-								.map((id) => `${nick(id)} ${signed(winners[id] ?? 0)}`)
-								.join(" · ")}
-						</span>
-					)}
-					{(p.boardResults.length > 0 ? [] : winnerIds).map((id) => (
-						<span key={id} className="text-base font-bold text-win">
-							{nick(id)} {(winners[id] ?? 0) > 0 ? "승리" : "팟 일부 획득"}{" "}
-							{signed(winners[id] ?? 0)}
-							{madeHands[id] && (
-								<span className="ml-1.5 text-xs font-semibold text-ink">
-									{madeHands[id]}
-								</span>
-							)}
-						</span>
-					))}
-					{bounty && (
-						<span className="text-sm font-bold text-brass">
-							7-2 바운티! {nick(bounty.playerId)} +
-							{bounty.total.toLocaleString()}
-						</span>
-					)}
-				</div>
-			)}
+			{/* 보여주기 버튼은 휴대폰에서 내 좌석 왼쪽에 둔다. 넓은 화면에서는 배너 옆으로 놓아 보드가 위 좌석까지 밀리지 않게 한다 */}
+			<div className="flex flex-col items-center gap-2 empty:hidden md:flex-row">
+				{me && hand && p.between && !me.shown && (
+					<button
+						type="button"
+						onClick={() => actions.show(hand.handId)}
+						className="min-h-11 rounded-lg border border-brass px-4 font-semibold text-brass max-sm:absolute max-sm:top-[calc(100%+96px)] max-sm:left-[27%] max-sm:z-10 max-sm:w-17 max-sm:break-keep max-sm:-translate-1/2 max-sm:bg-felt-deep max-sm:px-1 max-sm:text-xs"
+					>
+						내 카드 보여주기
+					</button>
+				)}
+				{p.canRebuy && mySeat && (
+					<button
+						type="button"
+						onClick={() => actions.rebuy(mySeat.rebuyRequested)}
+						className="min-h-11 rounded-lg bg-brass px-4 font-semibold text-felt-deep"
+					>
+						{mySeat.rebuyRequested
+							? "리바이 요청 취소"
+							: `리바이${approval ? " 요청" : ""} ${room.settings.buyIn.toLocaleString()}`}
+					</button>
+				)}
+				{(winnerIds.length > 0 || bounty) && (
+					<div
+						role="status"
+						className="flex flex-col items-center gap-0.5 rounded-xl border border-win/60 bg-felt-deep/90 px-4 py-2 text-center max-sm:max-w-54 max-sm:px-2 shadow-xl animate-banner"
+					>
+						{p.boardResults.map((wins, i) => (
+							<span
+								// biome-ignore lint/suspicious/noArrayIndexKey: 순서가 곧 보드 번호
+								key={i}
+								className="text-sm font-bold text-win sm:text-base"
+							>
+								<span className="mr-1.5 text-xs text-muted">보드 {i + 1}</span>
+								{wins
+									.map(
+										(w) =>
+											`${nick(w.playerId)} ${w.amount.toLocaleString()} 획득${w.hand ? ` (${w.hand})` : ""}`,
+									)
+									.join(", ")}
+							</span>
+						))}
+						{/* 휴대폰에서는 좌석에 뜨는 ±금액으로 대신한다 */}
+						{p.boardResults.length > 0 && (
+							<span className="text-xs font-semibold text-ink max-sm:hidden">
+								핸드 손익{" "}
+								{winnerIds
+									.map((id) => `${nick(id)} ${signed(winners[id] ?? 0)}`)
+									.join(" · ")}
+							</span>
+						)}
+						{(p.boardResults.length > 0 ? [] : winnerIds).map((id) => (
+							<span
+								key={id}
+								className="text-sm font-bold text-win sm:text-base"
+							>
+								{nick(id)} {(winners[id] ?? 0) > 0 ? "승리" : "팟 일부 획득"}{" "}
+								{signed(winners[id] ?? 0)}
+								{madeHands[id] && (
+									<span className="ml-1.5 text-xs font-semibold text-ink">
+										{madeHands[id]}
+									</span>
+								)}
+							</span>
+						))}
+						{bounty && (
+							<span className="text-sm font-bold text-brass">
+								7-2 바운티! {nick(bounty.playerId)} +
+								{bounty.total.toLocaleString()}
+							</span>
+						)}
+					</div>
+				)}
+			</div>
 		</div>
 	);
 }

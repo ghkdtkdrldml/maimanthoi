@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import type { RoomState, SeatView } from "shared";
 import type { RoomActions } from "./useRoomSocket.ts";
 
 const btn = "min-h-11 rounded-lg border border-ink/30 px-3";
 
-/** 테이블 위 줄: 홈, 블라인드, 설정, 초대, 시작, 내 좌석 버튼 */
+/** 테이블 위 줄: 햄버거 메뉴, 시작, 자리비움 */
 export function TableHeader({
 	room,
 	mySeat,
@@ -27,61 +28,69 @@ export function TableHeader({
 	const idle = !room.hand || room.hand.street === "complete";
 	const canStart =
 		!room.started || (!room.settings.autoStartHands && idle && !room.pausedAt);
+	const badge = rebuys > 0 && (
+		<span className="grid h-5 min-w-5 place-items-center rounded-full bg-brass px-1 text-[11px] font-bold text-felt-deep">
+			{rebuys}
+		</span>
+	);
+	const items: { label: string; onClick: () => void; badge?: ReactNode }[] = [
+		...(isHost
+			? [
+					{ label: "플레이어 관리", onClick: openPlayers, badge },
+					{ label: "게임 설정", onClick: openSettings },
+				]
+			: []),
+		{ label: "기록", onClick: openRecords },
+		{ label: "꾸미기", onClick: openCardSkin },
+		{
+			label: "초대 링크 복사",
+			onClick: () => navigator.clipboard.writeText(location.href),
+		},
+		...(mySeat
+			? [
+					{
+						label: mySeat.leaving ? "핸드 끝나면 일어남" : "일어나기",
+						onClick: actions.stand,
+					},
+				]
+			: []),
+	];
 	return (
-		<header className="flex flex-wrap items-center gap-3 text-sm">
-			<a href="/" className="font-bold text-brass">
-				홈
-			</a>
-			<span className="text-muted">
-				블라인드 {room.settings.smallBlind}/{room.settings.bigBlind}
-			</span>
-			{isHost && (
-				<button
-					type="button"
-					onClick={openPlayers}
-					aria-label={`플레이어 관리${rebuys ? `, 리바이 요청 ${rebuys}건` : ""}`}
-					title="플레이어 관리"
-					className="relative ml-auto grid min-h-11 min-w-11 place-items-center rounded-lg border border-ink/30"
-				>
-					<svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden>
-						<circle cx="12" cy="8" r="4" />
-						<path d="M4 21a8 8 0 0 1 16 0z" />
-					</svg>
-					{rebuys > 0 && (
-						<span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-brass px-1 text-[11px] font-bold text-felt-deep">
-							{rebuys}
-						</span>
-					)}
-				</button>
-			)}
-			{isHost && (
-				<button
-					type="button"
-					onClick={openSettings}
-					aria-label="게임 설정"
-					title="게임 설정"
-					className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-ink/30 text-xl"
-				>
-					⚙
-				</button>
-			)}
+		<header className="flex items-center gap-3 text-sm">
 			<button
 				type="button"
-				onClick={openRecords}
-				className={`${btn} ${isHost ? "" : "ml-auto"}`}
+				popoverTarget="table-menu"
+				aria-label={`메뉴${isHost && rebuys ? `, 리바이 요청 ${rebuys}건` : ""}`}
+				title="메뉴"
+				className="relative mr-auto grid min-h-11 min-w-11 place-items-center rounded-lg border border-ink/30"
 			>
-				기록
+				<svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden>
+					<path d="M3 5h18v2H3zM3 11h18v2H3zM3 17h18v2H3z" />
+				</svg>
+				{isHost && (
+					<span className="absolute -right-1.5 -top-1.5">{badge}</span>
+				)}
 			</button>
-			<button type="button" onClick={openCardSkin} className={btn}>
-				꾸미기
-			</button>
-			<button
-				type="button"
-				onClick={() => navigator.clipboard.writeText(location.href)}
-				className={btn}
+			{/* popover라 바깥을 누르거나 Esc로 닫힌다. 왼쪽 위치는 max-w-5xl 본문에 맞춘다 */}
+			<div
+				id="table-menu"
+				popover="auto"
+				className="absolute inset-auto left-[max(0.75rem,calc(50vw-31.25rem))] top-16 m-0 min-w-48 flex-col rounded-xl border border-ink/20 bg-felt-deep p-1 text-sm text-ink shadow-xl open:flex"
 			>
-				초대 링크 복사
-			</button>
+				{items.map((m) => (
+					<button
+						key={m.label}
+						type="button"
+						popoverTarget="table-menu"
+						popoverTargetAction="hide"
+						onClick={m.onClick}
+						className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-left hover:bg-black/30"
+					>
+						{m.label}
+						{m.badge}
+					</button>
+				))}
+			</div>
 			{isHost && canStart && (
 				<button
 					type="button"
@@ -99,11 +108,6 @@ export function TableHeader({
 					className={mySeat.sittingOut ? `${btn} border-brass text-brass` : btn}
 				>
 					{mySeat.sittingOut ? "복귀" : "자리비움"}
-				</button>
-			)}
-			{mySeat && (
-				<button type="button" onClick={actions.stand} className={btn}>
-					{mySeat.leaving ? "핸드 끝나면 일어남" : "일어나기"}
 				</button>
 			)}
 		</header>

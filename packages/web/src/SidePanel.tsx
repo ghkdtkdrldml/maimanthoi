@@ -3,6 +3,8 @@ import type { ChatMessage, RoomState } from "shared";
 import type { RoomActions } from "./useRoomSocket.ts";
 
 const btn = "min-h-11 rounded-lg border border-ink/30 px-3";
+const iconBtn = `${btn} grid min-w-11 place-items-center`;
+const icon = "h-5 w-5 fill-current";
 const box = "flex flex-col gap-2 rounded-xl bg-black/30 p-2 text-sm";
 
 /** 채팅과 호스트 정지 메뉴. 플레이어 관리는 헤더의 PlayersDialog */
@@ -100,16 +102,24 @@ function HostMenu({
 						<button
 							type="button"
 							onClick={() => actions.pause("now")}
-							className={btn}
+							aria-label="즉시 정지"
+							title="즉시 정지"
+							className={iconBtn}
 						>
-							즉시 정지
+							<svg viewBox="0 0 24 24" className={icon} aria-hidden>
+								<path d="M6 4h4v16H6zM14 4h4v16h-4z" />
+							</svg>
 						</button>
 						<button
 							type="button"
 							onClick={() => actions.pause("afterHand")}
-							className={btn}
+							aria-label="핸드 끝나고 정지"
+							title="핸드 끝나고 정지"
+							className={iconBtn}
 						>
-							핸드 끝나고 정지
+							<svg viewBox="0 0 24 24" className={icon} aria-hidden>
+								<path d="M5 5h14v14H5z" />
+							</svg>
 						</button>
 					</>
 				)}

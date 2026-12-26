@@ -18,17 +18,18 @@ const SIZE = {
 		suit: "text-[14px]",
 		pip: "text-xl",
 	},
+	/** 가운데 보드. 휴대폰에서는 양옆 좌석 사이에 5장이 들어가게 줄인다 */
+	board: {
+		box: "h-14 w-10 sm:h-[72px] sm:w-[52px]",
+		rank: "text-[22px] sm:text-[28px]",
+		suit: "text-[15px] sm:text-[18px]",
+		pip: "text-xl sm:text-3xl",
+	},
 	md: {
 		box: "h-[72px] w-[52px]",
 		rank: "text-[28px]",
 		suit: "text-[18px]",
 		pip: "text-3xl",
-	},
-	lg: {
-		box: "h-24 w-[68px]",
-		rank: "text-[36px]",
-		suit: "text-[22px]",
-		pip: "text-[42px]",
 	},
 } as const;
 

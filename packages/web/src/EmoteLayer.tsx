@@ -73,13 +73,13 @@ export function ChipSweep({
 	});
 }
 
-/** 좌석을 누르면 뜨는 이모티콘 고르기. side는 좌석의 가로 위치(cos, 왼쪽 -1 ~ 오른쪽 1) */
+/** 좌석을 누르면 뜨는 이모티콘 고르기. x는 좌석의 가로 위치(%) */
 export function EmoteMenu({
-	side,
+	x,
 	onPick,
 	onClose,
 }: {
-	side: number;
+	x: number;
 	onPick: (id: keyof typeof EMOTE_ICON) => void;
 	onClose: () => void;
 }) {
@@ -94,11 +94,7 @@ export function EmoteMenu({
 	}, [onClose]);
 	// 양옆 좌석은 테이블 안쪽으로 펼쳐 화면 밖으로 잘리지 않게 한다. 좁은 화면은 두 줄
 	const align =
-		side < -0.3
-			? "left-0"
-			: side > 0.3
-				? "right-0"
-				: "left-1/2 -translate-x-1/2";
+		x < 40 ? "left-0" : x > 60 ? "right-0" : "left-1/2 -translate-x-1/2";
 	return (
 		<div
 			ref={ref}

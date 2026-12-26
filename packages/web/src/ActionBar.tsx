@@ -40,12 +40,7 @@ export function ActionBar({
 		{ label: "올인", to: max },
 	];
 
-	if (!legal)
-		return (
-			<p className="py-3 text-center text-sm text-muted">
-				{hand.street === "complete" ? "다음 핸드를 기다리는 중" : "상대 차례"}
-			</p>
-		);
+	if (!legal) return null;
 
 	return (
 		<div className="flex flex-col gap-2">

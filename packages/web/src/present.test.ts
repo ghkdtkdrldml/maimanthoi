@@ -28,6 +28,7 @@ const room: RoomState = {
 		pot: 400,
 		pots: [],
 		buttonSeat: 0,
+		currentBet: 0,
 		toAct: null,
 		deadline: null,
 		legal: null,

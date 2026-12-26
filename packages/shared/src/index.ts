@@ -157,6 +157,8 @@ export const HandViewSchema = z.object({
 	/** 지난 스트리트까지 모인 칩의 메인·사이드팟(혼자 남은 초과분 제외). 비었으면 아직 없음 */
 	pots: z.array(chips),
 	buttonSeat: z.number().int(),
+	/** 이번 스트리트에 맞춰야 할 총액 */
+	currentBet: chips,
 	players: z.array(HandPlayerViewSchema),
 	toAct: id.nullable(),
 	/** 서버 시각(ms) 기준 마감. 클라이언트가 시간차를 보정한다 */

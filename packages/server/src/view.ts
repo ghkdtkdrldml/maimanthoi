@@ -66,6 +66,7 @@ function toHandView(room: Room, h: LiveHand, you: string): HandView {
 		pot: s.players.reduce((a, p) => a + p.committed, 0),
 		pots: tablePots(s.players),
 		buttonSeat: s.config.buttonSeat,
+		currentBet: s.currentBet,
 		players: s.players.map((p) => ({
 			playerId: p.id,
 			seat: p.seat,

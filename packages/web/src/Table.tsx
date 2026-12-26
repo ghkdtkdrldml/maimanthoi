@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { ActionBar } from "./ActionBar.tsx";
+import { Betting } from "./Betting.tsx";
 import { CardSkinDialog } from "./CardSkinDialog.tsx";
 import { ChatBubbles, ChatDock } from "./Chat.tsx";
 import { ChipSweep, EmoteLayer, EmoteMenu } from "./EmoteLayer.tsx";
@@ -283,12 +283,11 @@ export function Table({ roomId }: { roomId: string }) {
 					send={actions.chat}
 				/>
 				<div className="mx-auto min-h-11 max-w-2xl">
-					{hand?.legal && room.pausedAt === null && (
-						<ActionBar
+					{hand && (
+						<Betting
 							key={`${hand.handId}-${hand.street}`}
+							room={room}
 							hand={hand}
-							legal={hand.legal}
-							step={room.settings.bigBlind}
 							act={actions.act}
 						/>
 					)}

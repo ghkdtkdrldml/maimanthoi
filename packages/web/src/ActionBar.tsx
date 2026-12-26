@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { HandView, PlayerActionPayload } from "shared";
 
 const btn =
-	"min-h-11 rounded-lg px-1 font-semibold disabled:opacity-40 disabled:cursor-not-allowed";
+	"min-h-11 rounded-lg px-1 font-semibold disabled:border-2 disabled:bg-transparent disabled:text-ink/60 disabled:cursor-not-allowed";
 const small =
 	"min-h-11 rounded-lg border border-brass/50 text-xs text-brass sm:text-sm";
 const PERCENTS = [20, 30, 50, 100];
@@ -141,7 +141,7 @@ export function ActionBar({
 				type="button"
 				disabled={!can("call") && !shortCall}
 				onClick={() => send({ type: shortCall ? "allIn" : "call" })}
-				className={`${btn} bg-ink text-felt-deep`}
+				className={`${btn} border-club bg-club`}
 			>
 				{shortCall ? "올인 콜" : "콜"} {call > 0 && call.toLocaleString()}
 			</button>
@@ -149,7 +149,7 @@ export function ActionBar({
 				type="button"
 				disabled={!canRaise && !shoveOnly}
 				onClick={() => (shoveOnly ? send({ type: "allIn" }) : setRaising(true))}
-				className={`${btn} bg-brass text-felt-deep`}
+				className={`${btn} border-brass bg-brass text-felt-deep`}
 			>
 				{shoveOnly ? `올인 ${max.toLocaleString()}` : raiseLabel}
 			</button>
@@ -157,7 +157,7 @@ export function ActionBar({
 				type="button"
 				disabled={!can("check")}
 				onClick={() => send({ type: "check" })}
-				className={`${btn} bg-ink text-felt-deep`}
+				className={`${btn} border-club bg-club`}
 			>
 				체크
 			</button>

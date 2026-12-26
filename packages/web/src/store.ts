@@ -57,3 +57,7 @@ export function loadSession(): { token?: string; nickname?: string } {
 export function saveSession(s: { token: string; nickname: string }): void {
 	localStorage.setItem(KEY, JSON.stringify(s));
 }
+
+/** readAt(서버 ms) 뒤에 남이 보낸 채팅 수 */
+export const unreadCount = (chat: ChatMessage[], readAt: number, you: string) =>
+	chat.filter((m) => m.time > readAt && m.from !== you).length;

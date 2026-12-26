@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChatMessage, RoomState } from "shared";
 import { besideSeat, type Pos } from "./seatPos.ts";
+import { unreadCount } from "./store.ts";
 
 const bubble =
 	"pointer-events-none w-max max-w-28 rounded-xl bg-ink px-2 py-1 text-xs text-felt-deep shadow-lg animate-pop sm:max-w-48 sm:text-sm";
@@ -18,6 +19,10 @@ export function ChatDock({
 	send: (text: string) => void;
 }) {
 	const [open, setOpen] = useState(false);
+	// 입장할 때 받은 지난 채팅은 읽은 것으로 친다
+	const last = chat.at(-1)?.time ?? 0;
+	const [readAt, setReadAt] = useState(last);
+	const unread = open ? 0 : unreadCount(chat, readAt, room.you);
 	const unseated = bubbles.filter(
 		(m) => !room.seats.some((s) => s.playerId === m.from),
 	);
@@ -33,15 +38,23 @@ export function ChatDock({
 			<div className="flex items-end gap-2">
 				<button
 					type="button"
-					onClick={() => setOpen(!open)}
+					onClick={() => {
+						setOpen(!open);
+						setReadAt(last);
+					}}
 					aria-expanded={open}
-					aria-label="채팅"
+					aria-label={unread ? `채팅, 안 읽음 ${unread}개` : "채팅"}
 					title="채팅"
-					className={`grid h-11 w-11 place-items-center rounded-lg border bg-felt-deep ${open ? "border-brass text-brass" : "border-ink/30"}`}
+					className={`relative grid h-11 w-11 place-items-center rounded-lg border bg-felt-deep ${open ? "border-brass text-brass" : "border-ink/30"}`}
 				>
 					<svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden>
 						<path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
 					</svg>
+					{unread > 0 && (
+						<span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-brass px-1 text-[11px] font-bold text-felt-deep">
+							{unread > 99 ? "99+" : unread}
+						</span>
+					)}
 				</button>
 				{!open &&
 					unseated.map((m) => (

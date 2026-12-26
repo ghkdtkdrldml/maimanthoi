@@ -1,9 +1,8 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 import type { RoomState } from "shared";
 import { EMOTE_ICON } from "./emotes.ts";
+import { besideSeat, type Pos } from "./seatPos.ts";
 import type { useStore } from "./store.ts";
-
-type Pos = { left: string; top: string };
 
 /** 날아가는 이모티콘 */
 export function EmoteLayer({
@@ -73,32 +72,33 @@ export function ChipSweep({
 	});
 }
 
-/** 좌석을 누르면 뜨는 이모티콘 고르기. x는 좌석의 가로 위치(%) */
+/** 상대를 누르면 그 좌석 옆에서 가운데 쪽으로 펼쳐지는 한 줄 메뉴. 다른 좌석에 가리지 않게 좌석 밖(테이블 바로 아래 층)에 그린다 */
 export function EmoteMenu({
-	x,
+	pos,
 	onPick,
 	onClose,
 }: {
-	x: number;
+	/** 상대 좌석 위치 */
+	pos: Pos;
 	onPick: (id: keyof typeof EMOTE_ICON) => void;
 	onClose: () => void;
 }) {
 	const ref = useRef<HTMLDivElement>(null);
 	useEffect(() => {
-		// 메뉴와 그 좌석(부모) 밖을 누르면 닫는다. 좌석 자체는 열고 닫기 토글이라 뺀다
+		// 메뉴 밖을 누르면 닫는다. 상대 좌석은 스스로 열고 닫으므로(다른 상대로 옮기기 포함) 뺀다
 		const close = (e: PointerEvent) => {
-			if (!ref.current?.parentElement?.contains(e.target as Node)) onClose();
+			const t = e.target as Element;
+			if (!ref.current?.contains(t) && !t.closest("[data-emote-seat]"))
+				onClose();
 		};
 		document.addEventListener("pointerdown", close);
 		return () => document.removeEventListener("pointerdown", close);
 	}, [onClose]);
-	// 양옆 좌석은 테이블 안쪽으로 펼쳐 화면 밖으로 잘리지 않게 한다. 좁은 화면은 두 줄
-	const align =
-		x < 40 ? "left-0" : x > 60 ? "right-0" : "left-1/2 -translate-x-1/2";
 	return (
 		<div
 			ref={ref}
-			className={`absolute bottom-full z-20 mb-1 grid grid-cols-4 gap-1 rounded-xl bg-felt-deep p-1 shadow-xl sm:grid-cols-7 ${align}`}
+			style={besideSeat(pos)}
+			className="absolute z-30 flex -translate-y-1/2 gap-1 overflow-x-auto overscroll-x-contain rounded-xl border border-ink/20 bg-felt-deep p-1 shadow-xl"
 		>
 			{Object.entries(EMOTE_ICON).map(([id, e]) => (
 				<button
@@ -106,7 +106,7 @@ export function EmoteMenu({
 					type="button"
 					aria-label={e.label}
 					onClick={() => onPick(id as keyof typeof EMOTE_ICON)}
-					className="grid h-11 w-11 place-items-center rounded-lg text-2xl hover:bg-black/30"
+					className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-2xl hover:bg-black/30"
 				>
 					{e.icon}
 				</button>

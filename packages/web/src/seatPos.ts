@@ -40,3 +40,17 @@ export const usePhone = () =>
 /** offset은 아래 가운데에서 시계 방향으로 몇 번째 자리인지(0~8) */
 export const seatPos = (offset: number, phone: boolean) =>
 	(phone ? PHONE : WIDE)[offset] ?? PHONE[0];
+
+export type Pos = { left: string; top: string };
+
+/** 좌석 이름표(폭 76px) 바로 옆에서 테이블 가운데 쪽으로 펼치는 위치. 테이블 폭을 넘지 않는다 */
+export function besideSeat({ left, top }: Pos) {
+	const x = Number.parseFloat(left);
+	const edge = Math.min(x, 100 - x);
+	const gap = `calc(${edge}% + 42px)`;
+	return {
+		top,
+		...(x > 50 ? { right: gap } : { left: gap }),
+		maxWidth: `calc(${100 - edge}% - 42px)`,
+	};
+}

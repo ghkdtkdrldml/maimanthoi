@@ -18,6 +18,8 @@ interface Store {
 	madeHands: Record<string, string>;
 	/** 서버가 보관한 최근 채팅 + 이후 받은 것 */
 	chat: ChatMessage[];
+	/** 방금 온 채팅(사람마다 마지막 것). 잠깐 말풍선으로 띄우고 지운다 */
+	bubbles: ChatMessage[];
 	/** 지난 핸드의 7-2 바운티. 다음 핸드 시작 때 비운다 */
 	bounty: { playerId: string; total: number } | null;
 	/** 날아가는 중인 이모티콘. key로 구분해 약 1초 뒤 지운다 */
@@ -36,6 +38,7 @@ export const useStore = create<Store>(() => ({
 	boardResults: [],
 	madeHands: {},
 	chat: [],
+	bubbles: [],
 	bounty: null,
 	emotes: [],
 	sweep: null,

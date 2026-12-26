@@ -4,7 +4,7 @@ import type { RoomActions } from "./useRoomSocket.ts";
 
 const btn = "min-h-11 rounded-lg border border-ink/30 px-3";
 
-/** 테이블 위 줄: 햄버거 메뉴, 시작, 자리비움 */
+/** 테이블 위 줄: 햄버거 메뉴, 시작, 정지(호스트), 자리비움 */
 export function TableHeader({
 	room,
 	mySeat,
@@ -56,7 +56,7 @@ export function TableHeader({
 			: []),
 	];
 	return (
-		<header className="flex items-center gap-3 text-sm">
+		<header className="flex items-center gap-2 text-sm">
 			<button
 				type="button"
 				popoverTarget="table-menu"
@@ -100,6 +100,7 @@ export function TableHeader({
 					{room.started ? "다음 핸드" : "게임 시작"}
 				</button>
 			)}
+			{isHost && <PauseButtons room={room} actions={actions} />}
 			{mySeat && (
 				<button
 					type="button"
@@ -112,4 +113,38 @@ export function TableHeader({
 			)}
 		</header>
 	);
+}
+
+function PauseButtons({
+	room,
+	actions,
+}: {
+	room: RoomState;
+	actions: RoomActions;
+}) {
+	if (room.pausedAt !== null || room.pauseAfterHand)
+		return (
+			<button type="button" onClick={actions.resume} className={btn}>
+				{room.pausedAt !== null ? "재개" : "예약 취소"}
+			</button>
+		);
+	return (
+		[
+			["now", "즉시 정지", "M6 4h4v16H6zM14 4h4v16h-4z"],
+			["afterHand", "핸드 끝나고 정지", "M5 5h14v14H5z"],
+		] as const
+	).map(([mode, label, path]) => (
+		<button
+			key={mode}
+			type="button"
+			onClick={() => actions.pause(mode)}
+			aria-label={label}
+			title={label}
+			className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-ink/30"
+		>
+			<svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden>
+				<path d={path} />
+			</svg>
+		</button>
+	));
 }

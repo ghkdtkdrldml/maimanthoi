@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ActionBar } from "./ActionBar.tsx";
 import { CardSkinDialog } from "./CardSkinDialog.tsx";
+import { ChatBubbles, ChatDock } from "./Chat.tsx";
 import { ChipSweep, EmoteLayer, EmoteMenu } from "./EmoteLayer.tsx";
 import { ERRORS, FATAL } from "./errors.ts";
 import { NicknameForm } from "./NicknameForm.tsx";
@@ -10,7 +11,6 @@ import { CATEGORY } from "./present.ts";
 import { RecordsDialog } from "./RecordsDialog.tsx";
 import { Seat } from "./Seat.tsx";
 import { SettingsDialog } from "./SettingsDialog.tsx";
-import { SidePanel } from "./SidePanel.tsx";
 import { SEATS, seatPos, usePhone } from "./seatPos.ts";
 import { loadSession, useStore } from "./store.ts";
 import { TableCenter } from "./TableCenter.tsx";
@@ -48,6 +48,7 @@ export function Table({ roomId }: { roomId: string }) {
 		boardResults,
 		madeHands,
 		chat,
+		bubbles,
 		bounty,
 		emotes,
 		sweep,
@@ -110,6 +111,7 @@ export function Table({ roomId }: { roomId: string }) {
 	// 남이 진행 중인 핸드에 내가 없으면 바로 리바이할 수 있다
 	const canRebuy = !!mySeat && mySeat.stack === 0 && (between || !me);
 	const full = room.seats.length >= room.settings.maxPlayers;
+	const emoteSeat = room.seats.find((s) => s.playerId === emoteTarget);
 	const pos = (seat: number) => {
 		const [x, y] = seatPos((seat - base + SEATS) % SEATS, phone);
 		// 이름표 중심 기준. 내 자리는 테이블 안에 들어가는 가장 아래
@@ -117,7 +119,7 @@ export function Table({ roomId }: { roomId: string }) {
 	};
 
 	return (
-		<div className="mx-auto flex h-full max-w-5xl flex-col gap-3 p-3">
+		<div className="mx-auto flex min-h-full max-w-5xl flex-col gap-3 p-3 pb-0">
 			<TableHeader
 				room={room}
 				mySeat={mySeat}
@@ -173,112 +175,125 @@ export function Table({ roomId }: { roomId: string }) {
 				</p>
 			)}
 
-			<div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-				<div className="relative mx-auto aspect-[5/7] w-full max-w-md rounded-[56px] border-[14px] border-rail bg-felt shadow-[inset_0_0_60px_rgb(0_0_0/0.5)] sm:aspect-[16/9] sm:max-w-none sm:rounded-[110px] lg:flex-1">
-					{/* 펠트에 인쇄된 베팅 라인 */}
-					<div
-						aria-hidden
-						className="pointer-events-none absolute inset-[16%] rounded-[32px] border-2 border-ink/15 sm:inset-x-[14%] sm:inset-y-[20%] sm:rounded-[80px]"
-					/>
-					<TableCenter
-						room={room}
-						hand={hand}
-						mySeat={mySeat}
-						actions={actions}
-						winners={winners}
-						boardResults={boardResults}
-						madeHands={madeHands}
-						bounty={bounty}
-						between={between}
-						stalled={stalled}
-						canRebuy={canRebuy}
-						now={now}
-					/>
-					{Array.from({ length: SEATS }, (_, i) => {
-						const seat = room.seats.find((s) => s.seat === i);
-						const player = hand?.players.find((p) => p.seat === i);
-						const toAct = !!seat && hand?.toAct === seat.playerId;
-						const isMe = !!seat && seat.playerId === room.you;
-						return (
-							<div
-								// biome-ignore lint/suspicious/noArrayIndexKey: 좌석 번호가 곧 위치
-								key={i}
-								// 카드+간격+이름표 절반만큼 올려 이름표 중심을 고정한다(나 72+4+20, 휴대폰의 남 52+4+20)
-								className={`absolute -translate-x-1/2 ${isMe ? "-translate-y-24" : seat ? "-translate-y-19 sm:-translate-y-1/2" : "-translate-y-1/2"}`}
-								style={pos(i)}
-							>
-								{seat && emoteTarget === seat.playerId && (
-									<EmoteMenu
-										x={Number.parseFloat(pos(i).left)}
-										onPick={(id) => {
-											actions.emote(seat.playerId, id);
-											setEmoteTarget(null);
-										}}
-										onClose={closeEmote}
-									/>
-								)}
-								{seat ? (
-									<Seat
-										seat={seat}
-										player={player}
-										isButton={hand?.buttonSeat === i}
-										isMe={isMe}
-										turnLeft={
-											toAct && hand?.deadline
-												? Math.max(
-														0,
-														Math.min(1, (hand.deadline - now) / turnMs),
+			{/* 넓은 화면은 헤더와 레이즈 영역까지 한 화면에 들어오게 높이에 맞춰 줄인다 */}
+			<div className="relative mx-auto aspect-[5/7] w-full max-w-md rounded-[56px] border-[14px] border-rail bg-felt shadow-[inset_0_0_60px_rgb(0_0_0/0.5)] sm:aspect-[16/9] sm:max-w-[max(40rem,calc((100dvh-12rem)*16/9))] sm:rounded-[110px]">
+				{/* 펠트에 인쇄된 베팅 라인 */}
+				<div
+					aria-hidden
+					className="pointer-events-none absolute inset-[16%] rounded-[32px] border-2 border-ink/15 sm:inset-x-[14%] sm:inset-y-[20%] sm:rounded-[80px]"
+				/>
+				<TableCenter
+					room={room}
+					hand={hand}
+					mySeat={mySeat}
+					actions={actions}
+					winners={winners}
+					boardResults={boardResults}
+					madeHands={madeHands}
+					bounty={bounty}
+					between={between}
+					stalled={stalled}
+					canRebuy={canRebuy}
+					now={now}
+				/>
+				{Array.from({ length: SEATS }, (_, i) => {
+					const seat = room.seats.find((s) => s.seat === i);
+					const player = hand?.players.find((p) => p.seat === i);
+					const toAct = !!seat && hand?.toAct === seat.playerId;
+					const isMe = !!seat && seat.playerId === room.you;
+					return (
+						<div
+							// biome-ignore lint/suspicious/noArrayIndexKey: 좌석 번호가 곧 위치
+							key={i}
+							// 카드+간격+이름표 절반만큼 올려 이름표 중심을 고정한다(나 72+4+20, 휴대폰의 남 52+4+20)
+							className={`absolute -translate-x-1/2 ${isMe ? "-translate-y-24" : seat ? "-translate-y-19 sm:-translate-y-1/2" : "-translate-y-1/2"}`}
+							style={pos(i)}
+							data-emote-seat={(seat && !isMe) || undefined}
+						>
+							{seat ? (
+								<Seat
+									seat={seat}
+									player={player}
+									isButton={hand?.buttonSeat === i}
+									isMe={isMe}
+									turnLeft={
+										toAct && hand?.deadline
+											? Math.max(0, Math.min(1, (hand.deadline - now) / turnMs))
+											: null
+									}
+									lastAction={lastActions[seat.playerId]}
+									won={winners[seat.playerId]}
+									madeHand={
+										madeHands[seat.playerId] ??
+										(isMe && hand?.made ? CATEGORY[hand.made] : undefined)
+									}
+									equity={stageEquity?.win[seat.playerId]}
+									number={i + 1}
+									onClick={
+										room.settings.emotesEnabled && !isMe
+											? () =>
+													setEmoteTarget((t) =>
+														t === seat.playerId ? null : seat.playerId,
 													)
-												: null
-										}
-										lastAction={lastActions[seat.playerId]}
-										won={winners[seat.playerId]}
-										madeHand={
-											madeHands[seat.playerId] ??
-											(isMe && hand?.made ? CATEGORY[hand.made] : undefined)
-										}
-										equity={stageEquity?.win[seat.playerId]}
-										number={i + 1}
-										onClick={
-											room.settings.emotesEnabled && !isMe
-												? () =>
-														setEmoteTarget((t) =>
-															t === seat.playerId ? null : seat.playerId,
-														)
-												: undefined
-										}
-									/>
-								) : (
-									// 빈 자리: 펠트에 그려진 번호 칸
-									<button
-										type="button"
-										disabled={!!mySeat || full}
-										onClick={() => actions.sit(i)}
-										aria-label={`${i + 1}번 자리에 앉기`}
-										className="flex h-16 w-14 flex-col items-center justify-center rounded-xl border-2 border-ink/20 text-muted enabled:hover:border-brass enabled:hover:text-brass disabled:cursor-default"
-									>
-										<span className="font-face text-xl font-bold">{i + 1}</span>
-										{!mySeat && (
-											<span className="text-[11px]">
-												{full ? "만석" : "앉기"}
-											</span>
-										)}
-									</button>
-								)}
-							</div>
-						);
-					})}
-					<ChipSweep sweep={sweep} pos={pos} />
-					<EmoteLayer room={room} emotes={emotes} pos={pos} />
-				</div>
-				<SidePanel room={room} chat={chat} actions={actions} />
+											: undefined
+									}
+								/>
+							) : (
+								// 빈 자리: 펠트에 그려진 번호 칸
+								<button
+									type="button"
+									disabled={!!mySeat || full}
+									onClick={() => actions.sit(i)}
+									aria-label={`${i + 1}번 자리에 앉기`}
+									className="flex h-16 w-14 flex-col items-center justify-center rounded-xl border-2 border-ink/20 text-muted enabled:hover:border-brass enabled:hover:text-brass disabled:cursor-default"
+								>
+									<span className="font-face text-xl font-bold">{i + 1}</span>
+									{!mySeat && (
+										<span className="text-[11px]">
+											{full ? "만석" : "앉기"}
+										</span>
+									)}
+								</button>
+							)}
+						</div>
+					);
+				})}
+				<ChipSweep sweep={sweep} pos={pos} />
+				<EmoteLayer room={room} emotes={emotes} pos={pos} />
+				<ChatBubbles room={room} bubbles={bubbles} pos={pos} />
+				{emoteSeat && room.settings.emotesEnabled && (
+					<EmoteMenu
+						key={emoteSeat.playerId}
+						pos={pos(emoteSeat.seat)}
+						onPick={(id) => {
+							actions.emote(emoteSeat.playerId, id);
+							setEmoteTarget(null);
+						}}
+						onClose={closeEmote}
+					/>
+				)}
 			</div>
 
-			{hand?.legal && room.pausedAt === null && (
-				<div className="sticky bottom-0 bg-room/95 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-					<ActionBar hand={hand} act={actions.act} />
+			{/* 내 차례가 아니어도 버튼 한 줄 높이를 비워 채팅 버튼이 움직이지 않게 한다 */}
+			<div className="sticky bottom-0 z-40 mt-auto bg-room/95 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+				<ChatDock
+					room={room}
+					chat={chat}
+					bubbles={bubbles}
+					send={actions.chat}
+				/>
+				<div className="mx-auto min-h-11 max-w-2xl">
+					{hand?.legal && room.pausedAt === null && (
+						<ActionBar
+							key={`${hand.handId}-${hand.street}`}
+							hand={hand}
+							legal={hand.legal}
+							step={room.settings.bigBlind}
+							act={actions.act}
+						/>
+					)}
 				</div>
-			)}
+			</div>
 		</div>
 	);
 }

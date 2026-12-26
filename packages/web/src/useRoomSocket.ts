@@ -13,6 +13,9 @@ import { EMOTE_FLIGHT_MS } from "./emotes.ts";
 import { present } from "./present.ts";
 import { loadSession, saveSession, useStore } from "./store.ts";
 
+/** 채팅 말풍선이 떠 있는 시간 */
+const CHAT_BUBBLE_MS = 5000;
+
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 /** 방 하나에 대한 소켓 연결. nickname이 정해지면 접속하고 끊기면 토큰으로 다시 입장한다 */
@@ -44,9 +47,16 @@ export function useRoomSocket(roomId: string, nickname: string | null) {
 		});
 		socket.on("error", (e) => set({ error: e.code }));
 		socket.on("chat:history", (chat) => set({ chat }));
-		socket.on("chat:message", (m) =>
-			set((s) => ({ chat: [...s.chat, m].slice(-CHAT_HISTORY) })),
-		);
+		socket.on("chat:message", (m) => {
+			set((s) => ({
+				chat: [...s.chat, m].slice(-CHAT_HISTORY),
+				bubbles: [...s.bubbles.filter((b) => b.from !== m.from), m],
+			}));
+			setTimeout(
+				() => set((s) => ({ bubbles: s.bubbles.filter((b) => b !== m) })),
+				CHAT_BUBBLE_MS,
+			);
+		});
 		let emoteKey = 0;
 		socket.on("emote:thrown", (e) => {
 			const key = ++emoteKey;
